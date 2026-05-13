@@ -1,0 +1,52 @@
+.g-data-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: white;
+  width: 100%;
+  height: 100%;
+
+  &__grid {
+    flex: 1;
+  }
+
+  &__ag-grid {
+    &:not(.base) {
+      .ag-root-wrapper {
+        border: none !important;
+      }
+    }
+
+    &.base {
+      height: inherit !important;
+    }
+  }
+
+  &__dropdown-cell {
+    overflow-y: auto;
+    max-height: 200px;
+  }
+}
+
+.ag-cell {
+  display: flex !important;
+  align-items: center !important;
+}
+
+.ag-root-wrapper {
+  --ag-cell-horizontal-padding: 24px;
+}
+
+.ag-header-cell-text {
+  color: rgba(0, 0, 0, 0.85) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 600 !important;
+}
+
+.ag-header {
+  --ag-header-background-color: white;
+}

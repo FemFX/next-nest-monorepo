@@ -1,0 +1,23 @@
+{
+	"compilerOptions": {
+		"noImplicitAny": true,
+		"noUnusedLocals": false,
+		"noUnusedParameters": false,
+		"composite": false,
+		"declaration": true,
+		"declarationMap": true,
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
+		"inlineSources": false,
+		"isolatedModules": true,
+		"moduleResolution": "node",
+		"preserveWatchOutput": true,
+		"skipLibCheck": true,
+		"strict": true,
+		"lib": ["ES2021"],
+		"module": "commonjs",
+		"target": "ES2021"
+	},
+	"include": ["**/*.ts", "tsup.config.ts"],
+	"exclude": ["node_modules"]
+}

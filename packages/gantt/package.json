@@ -1,0 +1,7 @@
+{
+	"name": "@manage-easy/gantt",
+	"version": "9.0.4",
+	"main": "src/gantt.js",
+	"files": ["./src/gantt.css"],
+	"types": "src/gantt.d.ts"
+}

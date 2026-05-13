@@ -1,0 +1,2582 @@
+import "./zmodel/enums"
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["typedSql"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator dbml {
+  provider = "prisma-dbml-generator"
+}
+
+generator json {
+  provider  = "prisma-json-types-generator"
+  namespace = "PrismaJson"
+}
+
+plugin prisma {
+    provider = '@core/prisma'
+    generateClient = false
+}
+
+abstract model BaseMeta {
+  /// Дата создания
+    createdAt DateTime @default(now()) @map("created_at")
+  /// Дата последнего обновления
+    updatedAt DateTime @updatedAt @map("updated_at")
+}
+
+abstract model Base extends BaseMeta {
+  /// Уникальный идентификатор
+  id Int @id @default(autoincrement())
+}
+
+abstract model Sortable {
+  /// Порядок сортировки
+  order Int @default(0)
+}
+
+abstract model Ownable {
+  /// Владелец записи (пользователь)
+  owner   User? @relation(fields: [ownerId], references: [id])
+  ownerId Int? @default(auth().id) @map("owner_id")
+}
+
+abstract model Archivable {
+  /// Флаг архивированной записи
+  isArchived Boolean @default(false) @map("is_archived")
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// USERS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Модель пользователя системы
+model User extends Base {
+  /// Аватар (объект из S3)
+  avatar   StorageObject? @relation("UserAvatars", fields: [avatarId], references: [id])
+  avatarId String?        @map("avatar_id")
+
+  /// Роль пользователя в системе
+  role Role
+
+  /// Отображаемое имя
+  displayName String @map("display_name") @trim
+
+  /// Адрес электронной почты (уникальный)
+  email String  @unique @email
+
+  emailVerified Boolean @map("email_verified") @default(false)
+
+  /// Номер телефона (уникальный, необязательный)
+  phone String? @unique
+
+  /// Идентификатор чата в Telegram
+  telegramChatId         String?   @unique @map("telegram_chat_id")
+  /// Токен для авторизации в Telegram
+  telegramToken          String?   @unique @map("telegram_token")
+  /// Время истечения токена Telegram
+  telegramTokenExpiresAt DateTime? @map("telegram_token_expires_at")
+
+  /// Пароль (хранится в виде хеша)
+  password String? @map("password_hash")
+
+  /// Связь с моделью Contact
+  contact   Contact? @relation("UserContact", fields: [contactId], references: [id], onDelete: SetNull)
+  contactId Int?     @unique @map("contact_id")
+
+  /// Сессии пользователя
+  sessions      Session[]
+  /// Учетные записи OAuth
+  oAuthAccounts OAuthAccount[]
+  /// Уведомления
+  notifications Notification[]
+  /// Участие в проектах
+  projects      ProjectMember[]
+  /// Участие в арх. проектах
+  architecturalProjects  ArchitecturalProjectMember[]
+  /// Участие в задачах
+  tasks         TaskMember[]
+
+  messages  Message[]
+  peers     PeerParticipant[]
+
+  /// Связь с историей аудита, где пользователь что-то выполнял
+  performedAuditTrail AuditTrail[]
+
+  /// Папки, созданные пользователем
+  ownedFolders           Folder[]
+  /// Файлы, созданные пользователем
+  ownedFiles             File[]
+  /// Версии файлов, созданные пользователем
+  ownedFileVersions      FileVersion[]
+  /// Комментарии, созданные пользователем
+  ownedComments          Comment[]
+  /// Вложения, созданные пользователем
+  ownedAttachments       Attachment[]
+  /// Отчеты по проектам, созданные пользователем
+  ownedProjectReports    ProjectReport[]
+  /// Доп. соглашения, созданные пользователем
+  ownedProjectAgreements ProjectAgreement[]
+  /// Задачи, созданные пользователем
+  ownedTasks             Task[]
+  /// Контрольные списки для задач, созданные пользователем
+  ownedTaskChecklists    TaskChecklist[]
+  /// Контакты, созданные пользователем
+  ownedContacts          Contact[]
+  ownedProjectStages ProjectStage[]
+  ownedProjectWorks ProjectWork[]
+  ownedProjectResources  ProjectResource[]
+  ownedSupplyOrders     SupplyOrder[]
+  ownedSupplyRequests     SupplyRequest[]
+  ownedWorkActs         WorkAct[]
+  ownedPlanPayments     PlanPayment[]
+  ownedTransaction      Transaction[]
+  // Финансовые счета, за которые ответственен пользователь
+  financialAccounts      FinancialAccount[]
+
+  /// Флаг заблокированного пользователя
+  isBanned     Boolean @default(false) @map("is_banned")
+  /// Флаг временно-ограниченного пользователя
+  isRestricted Boolean @default(false) @map("is_restricted")
+
+  /// Последняя авторизация
+  lastSignInAt      DateTime? @map("last_sign_in_at")
+  /// Дата изменения пароля
+  passwordChangedAt DateTime? @map("password_changed_at")
+
+  @@map("users")
+
+  @@auth
+  @@allow('all', true)
+}
+
+/// Модель уведомлений для пользователя
+model Notification extends Archivable {
+  /// Уникальный идентификатор уведомления
+  id Int @id @default(autoincrement())
+
+  /// Ключ-идентификатор типа уведомления
+  key String @deny('update', true)
+
+  /// Заголовок уведомления
+  title   String @deny('update', true)
+  /// Текст уведомления
+  content String @deny('update', true)
+
+  /// Связь с пользователем
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  /// Дата отправки уведомления
+  date DateTime @default(now())
+
+  /// Связь с задачей (если привязано)
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+  /// Связь с проектом (если привязано)
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId  Int?     @map("project_id")
+
+  /// Флаг прочитанного уведомления
+  isRead Boolean @default(false) @map("is_read")
+
+  @@map("notifications")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// AUTH MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Сессия пользователя в системе
+model Session {
+  /// Уникальный идентификатор сессии (строка)
+  id String @id
+
+  /// Дата и время окончания сессии
+  expiresAt DateTime @map("expires_at")
+
+  /// IP-адрес пользователя
+  ip String?
+
+  /// Страна пользователя
+  country String?
+  /// Город пользователя
+  city    String?
+
+  /// Платформа, с которой зашел пользователь
+  platform PlatformType
+
+  /// User-Agent (строка)
+  userAgent        String? @map("user_agent")
+  /// [UserAgentDetails]
+  userAgentDetails Json? @map("user_agent_details") // Детали User-Agent (JSON)
+
+  /// Связь с пользователем
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  /// Время последней активности
+  lastActivityAt DateTime @default(now()) @map("last_activity_at")
+
+  /// Дата создания
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("sessions")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// OAUTH MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Учетная запись пользователя в OAuth-сервисе
+model OAuthAccount {
+  /// Провайдер OAuth (композитный ключ)
+  providerId     OAuthProvider @map("provider_id")
+  /// ID пользователя в стороннем провайдере
+  providerUserId String        @map("provider_user_id")
+
+  /// [OAuthAccountPayload]
+  payload Json @default("{}") // Дополнительные данные (JSON)
+
+  /// Связь с пользователем
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  @@id([providerId, providerUserId])
+  @@map("oauth_accounts")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// STORAGE MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Папка на диске
+model Folder extends Base, Sortable, Ownable, Archivable {
+  /// Название папки
+  title       String @trim
+  /// Описание папки
+  description String?
+
+  /// Родительская папка
+  parent   Folder?  @relation("NestedFolders", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId Int?     @map("parent_id")
+  /// Дочерние папки
+  folders  Folder[] @relation("NestedFolders")
+  /// Файлы в этой папке
+  files    File[]
+
+  /// Тип системной папки (уникален, может быть только 1 папка указанного типа в системе)
+  systemType SystemFolderType? @unique @map("system_type")
+
+  /// Связь с проектом (если это папка проекта)
+  project                 Project?
+  /// Связь с проектом для медиа-файлов (если это папка медиа-файлов проекта)
+  projectMediaFiles       Project?              @relation("MediaFilesFolder")
+  /// Связь с проектом для документов (если это папка документов проекта)
+  projectDocuments        Project?              @relation("DocumentsFolder")
+  /// Доп. системная папка для проектной документации (если это папка проектной документации строительного проекта)
+  projectArchitecturalDocuments Project?              @relation("ArchitecturalDocumentsFolder")
+  /// Архитектурный проект (если это папка архитектурного проекта)
+  architecturalProject    ArchitecturalProject?
+
+  /// Типы файлов, разрешенные к загрузке
+  allowedFileTypes String[] @default(["*"]) @map("allowed_file_types")
+  /// Разрешение на создание вложенных папок
+  canCreateFolders Boolean  @default(true) @map("can_create_folders")
+  /// Разрешение на создание файлов
+  canCreateFiles   Boolean  @default(true) @map("can_create_files")
+
+  @@map("folders")
+
+  @@allow('all', true)
+}
+
+/// Файл на диске
+model File extends Base, Sortable, Ownable, Archivable {
+  /// Название файла
+  title       String @trim
+  /// Описание файла
+  description String?
+
+  /// Связь с папкой, в которой лежит файл
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  folderId Int?    @map("folder_id")
+
+  /// Id объекта в S3 (связка с физическим файлом)
+  object   StorageObject @relation(fields: [objectId], references: [id])
+  objectId String        @map("object_id")
+
+  /// Предыдущие версии
+  versions FileVersion[]
+
+  /// Шаблон договора (если этот файл — шаблон договора подряда проекта)
+  contractTemplate   Project? @relation("ProjectContractTemplate", fields: [contractTemplateId], references: [id], onDelete: Cascade)
+  contractTemplateId Int?     @unique @map("project_contract_template_id")
+
+  /// Скан договора (если этот файл — скан договора подряда проекта)
+  contractScan   Project? @relation("ProjectContractScan", fields: [contractScanId], references: [id], onDelete: Cascade)
+  contractScanId Int?     @unique @map("project_contract_scan_id")
+
+  /// Шаблон договора (если этот файл — шаблон договора на услуги проектирования для арх проекта)
+  architecturalContractTemplate   ArchitecturalProject? @relation("ArchitecturalProjectContractTemplate", fields: [architecturalContractTemplateId], references: [id], onDelete: Cascade)
+  architecturalContractTemplateId Int?     @unique @map("architectural_project_contract_template_id")
+
+  /// Скан договора (если этот файл — скан договора на услуги проектирования для арх проекта)
+  architecturalContractScan   ArchitecturalProject? @relation("ArchitecturalProjectContractScan", fields: [architecturalContractScanId], references: [id], onDelete: Cascade)
+  architecturalContractScanId Int?     @unique @map("architectural_project_contract_scan_id")
+
+  /// Шаблон доп. соглашения (если этот файл — шаблон доп. соглашения к договору подряда проекта)
+  agreementTemplate   ProjectAgreement? @relation("ProjectAgreementTemplates", fields: [agreementTemplateId], references: [id], onDelete: Cascade)
+  agreementTemplateId Int?              @unique @map("agreement_template_id")
+
+  /// Скан доп. соглашения (если этот файл — скан доп. соглашения к договору подряда проекта)
+  agreementScan   ProjectAgreement? @relation("ProjectAgreementScans", fields: [agreementScanId], references: [id], onDelete: Cascade)
+  agreementScanId Int?              @unique @map("agreement_scan_id")
+
+  /// Связь с проектной документацией проекта (если файл - файл проектной документации строительного проекта)
+  projectArchitecturalDocumentation   ProjectArchitecturalDocumentationFile?
+
+  /// Шаблон документа (если этот файл — шаблон)
+  configurationDocumentTemplate ConfigurationDocumentTemplate?
+
+  /// Медиа-файл проекта (если этот файл — медиафайл проекта)
+  projectMediaFile ProjectMediaFile?
+
+  @@map("files")
+
+  @@allow('all', true)
+}
+
+/// Версия файла
+model FileVersion extends Base, Ownable {
+  /// Название предыдущей версии файла
+  title       String @trim
+  /// Описание предыдущей версии файла
+  description String?
+
+  /// Связь с актуальным файлом
+  file   File @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  fileId Int  @map("file_id")
+
+  /// Объект в S3 (физический файл)
+  object   StorageObject @relation(fields: [objectId], references: [id])
+  objectId String        @map("object_id")
+
+  @@map("file_versions")
+
+  @@allow('all', true)
+}
+
+/// Объект в S3 (физический файл)
+model StorageObject {
+  /// Уникальный идентификатор
+  id String @id
+
+  /// Хеш SHA-256 (уникальный, 64 символа)
+  hash String @unique @db.Char(64)
+
+  /// Размер файла
+  size             BigInt
+  /// Расширение файла
+  extension        String
+  /// Исходное название
+  originalFilename String @map("original_filename")
+  /// MIME-тип
+  mimeType         String @map("mime_type")
+
+  /// Флаг наличия миниатюры
+  hasThumbnail Boolean @default(false) @map("has_thumbnail")
+
+  /// Метаданные файла
+  metadata StorageObjectMetadata?
+
+  /// Связь с файлами
+  files                      File[]
+  /// Связь с версиями файлов
+  filesVersions              FileVersion[]
+  /// Связь с вложениями
+  attachments                Attachment[]
+  /// Связь с аватарами пользователей
+  userAvatars                User[]                 @relation("UserAvatars")
+  /// Связь с обложками задач
+  taskCovers                 Task[]
+  /// Связь с обложками проектов
+  projectCovers              Project[]
+  /// Связь с обложками архитектурных проектов
+  architecturalProjectCovers ArchitecturalProject[]
+
+  /// Дата загрузки
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  @@map("storage_objects")
+
+  @@allow('all', true)
+}
+
+/// Метаданные файла в хранилище
+model StorageObjectMetadata {
+  /// Объект в S3
+  storageObject   StorageObject @relation(fields: [storageObjectId], references: [id])
+  storageObjectId String        @id @map("storage_object_id")
+
+  /// [StorageObjectImageMetadata]
+  image    Json? // Метаданные для изображений
+  /// [StorageObjectVideoMetadata]
+  video    Json? // Метаданные для видео
+  /// Прочие метаданные
+  metadata Json?
+
+  @@map("storage_objects_metadata")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// ATTACHMENTS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Вложение (произвольный файл, связанный с сущностью)
+model Attachment extends Base, Sortable, Ownable {
+  /// Название вложения
+  title String @trim
+
+  /// Объект в S3 (физический файл)
+  object   StorageObject @relation(fields: [objectId], references: [id])
+  objectId String        @map("object_id")
+
+  /// Тип сущности, к которой прикреплено вложение
+  entity AttachmentableEntity
+
+  /// Связь с задачей
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+
+  /// Связь с комментарием
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId Int?     @map("comment_id")
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  /// Связь с транзакцией
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transactionId Int?         @map("transaction_id")
+
+  /// Связь с этапом оплаты
+  planPayment   PlanPayment? @relation(fields: [planPaymentId], references: [id], onDelete: Cascade)
+  planPaymentId Int?          @map("plan_payment_id")
+
+  /// Связь с отчетом по проекту
+  projectReport   ProjectReport? @relation(fields: [projectReportId], references: [id], onDelete: Cascade)
+  projectReportId Int?           @map("project_report_id")
+
+  /// Связь с заказом ресурсов
+  supplyOrder   SupplyOrder? @relation(fields: [supplyOrderId], references: [id], onDelete: Cascade)
+  supplyOrderId Int?           @map("supply_order_id")
+  /// Связь с заявкой
+  supplyRequest   SupplyRequest? @relation(fields: [supplyRequestId], references: [id], onDelete: Cascade)
+  supplyRequestId Int?           @map("supply_request_id")
+
+  /// Связь с проблемой по проекту
+  projectIssue   ProjectIssue? @relation(fields: [projectIssueId], references: [id], onDelete: Cascade)
+  projectIssueId Int?           @map("project_issue_id")
+  workAct        WorkAct?             @relation(fields: [workActId], references: [id])
+  workActId       Int?                 @map("work_act_id")
+
+  message        Message?             @relation(fields: [messageId], references: [id])
+  messageId       Int?                 @map("message_id")
+
+  @@map("attachments")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// COMMENTS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Модель комментария
+model Comment extends Base, Ownable {
+  /// Флаг закрепленного комментария
+  isPinned Boolean @default(false) @map("is_pinned")
+
+  /// Текст комментария
+  text String?
+
+  /// Родительский комментарий
+  parent   Comment?  @relation("NestedComments", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId Int? @map("parent_id")
+  /// Дочерние комментарии
+  comments Comment[] @relation("NestedComments")
+
+  /// Вложения к комментарию
+  attachments Attachment[]
+
+  /// Сущность, к которой прикреплен комментарий
+  entity CommentableEntity
+
+  /// Связь с задачей
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+
+  /// Связь с проектом
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// Связь с архитектурным проектом
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  workAct   WorkAct? @relation(fields: [workActId], references: [id], onDelete: Cascade)
+  workActId Int?     @map("work_act_id")
+
+  /// Связь с заказом
+  supplyOrder   SupplyOrder? @relation(fields: [supplyOrderId], references: [id], onDelete: Cascade)
+  supplyOrderId Int?     @map("supply_order_id")
+
+  /// Связь с заявкой
+  supplyRequest   SupplyRequest? @relation(fields: [supplyRequestId], references: [id], onDelete: Cascade)
+  supplyRequestId Int?     @map("supply_request_id")
+
+  /// Связь с плановым платежем
+  planPayment   PlanPayment? @relation(fields: [planPaymentId], references: [id], onDelete: Cascade)
+  planPaymentId Int?          @map("plan_payment_id")
+
+  /// Связь с проблемой
+  projectIssue   ProjectIssue? @relation(fields: [projectIssueId], references: [id], onDelete: Cascade)
+  projectIssueId Int?     @map("project_issue_id")
+  /// Связь с проблемой
+  projectReport   ProjectReport? @relation(fields: [projectReportId], references: [id], onDelete: Cascade)
+  projectReportId Int?     @map("project_report_id")
+  /// Связь с транзакцией
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transactionId Int?     @map("transaction_id")
+
+  @@map("comments")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// ARCHITECTURAL PROJECTS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Архитектурный проект
+model ArchitecturalProject extends Base, Sortable, Archivable {
+  /// Обложка (объект в S3)
+  cover   StorageObject? @relation(fields: [coverId], references: [id])
+  coverId String?        @map("cover_id")
+
+  /// Приоритет
+  priority Priority                   @default(Normal)
+  /// Статус архитектурного проекта
+  status   ArchitecturalProjectStatus @default(Draft)
+
+  /// Заголовок
+  title       String  @unique @trim
+  /// Описание
+  description String?
+  /// Заметки
+  notes       String?
+
+  /// Дедлайн
+  deadline DateTime? @db.Date
+
+  /// Связь со строительными проектами
+  constructionProjects ArchitecturalProjectOnConstructionProject[]
+
+  /// Требования заказчика
+  requirements  String @default("")
+  /// Итоговые характеристики
+  specification String @default("")
+
+  /// История изменения
+  auditTrails   AuditTrail[]
+  /// Задачи
+  tasks         TaskOnEntity[]
+  /// Плановые платежи
+  planPayments PlanPayment[]
+  /// Этапы платежей
+  paymentStages PaymentStage[]
+  /// Комментарии
+  comments      Comment[]
+  /// Связь с CashFlow
+  cashFlows CashFlow[]
+
+  /// Папка на диске
+  folder   Folder @relation(fields: [folderId], references: [id])
+  folderId Int    @unique @map("folder_id")
+
+  /// Клиент (контрагент)
+  client   Counterparty? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  clientId Int?          @map("client_id")
+
+  labels LabelOnArchitecturalProject[]
+
+  members ArchitecturalProjectMember[]
+
+  /// Номер договора
+  contractNumber        String?            @unique @map("contract_number")
+  /// Дата подписания договора
+  contractSignedDate    DateTime?          @map("contract_signed_date") @db.Date
+  /// Сумма договора
+  contractAmount        Decimal            @default(0.0) @map("contract_amount") @db.Decimal(19, 4) @gte(0)
+  /// Срок выполнения по договору (в днях)
+  contractDuration      Int                @default(0) @map("contract_duration") @gte(0)
+  contractPlanPayments PlanPayment[] @relation("ArchitecturalProjectContract")
+   /// Шаблон договора (файл)
+  contractTemplate      File?              @relation("ArchitecturalProjectContractTemplate")
+  /// Скан договора (файл)
+  contractScan          File?              @relation("ArchitecturalProjectContractScan")
+  isContractSigned Boolean @default(false) @map("is_contract_signed")
+
+  /// Компания на которую заключен договор
+  company                                CompanyLegalEntity?                         @relation(fields: [companyId], references: [id])
+  companyId                   Int?                                        @map("company_id")
+
+  @@map("architectural_projects")
+
+  @@allow('all', auth().role == 'Owner' ||  auth().role == 'Marketer' || auth().role == 'Admin' || auth().role == 'Director' || members?[userId == auth().id])
+  @@allow('create', true)
+}
+
+model ArchitecturalProjectMember {
+  /// Связь с проектом
+  architecturalProject   ArchitecturalProject @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int                  @map("architectural_project_id")
+
+  /// Связь с пользователем
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  /// Дата назначения
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  /// Дата последнего обновления
+  updatedAt  DateTime @updatedAt() @map("updated_at")
+
+  @@id([userId, architecturalProjectId])
+  @@map("architectural_project_members")
+
+  @@allow('all', true)
+}
+
+model ArchitecturalProjectOnConstructionProject {
+  constructionProject    Project              @relation(fields: [constructionProjectId], references: [id], onDelete: Cascade)
+  constructionProjectId  Int                  @map("construction_project_id")
+
+  architecturalProject   ArchitecturalProject @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int                  @map("architectural_project_id")
+
+  @@id([constructionProjectId, architecturalProjectId])
+  @@map("architectural_projects_on_construction_projects")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// PROJECTS COMMON MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+model ProjectLabel extends Base {
+  /// Название метки
+  title String @unique @trim
+  /// Цвет метки
+  color String
+
+  /// Связь с проектами
+  projects LabelOnProject[]
+  architecturalProjects LabelOnArchitecturalProject[]
+
+  @@map("project_labels")
+
+  @@allow('all', true)
+}
+
+model LabelOnProject {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int  @map("project_id")
+
+  /// Связь с меткой
+  label   ProjectLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  labelId Int       @map("label_id")
+
+  @@id([projectId, labelId])
+  @@map("project_labels_on_projects")
+
+  @@allow('all', true)
+}
+
+model LabelOnArchitecturalProject {
+  /// Связь с проектом
+  project   ArchitecturalProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int  @map("project_id")
+
+  /// Связь с меткой
+  label   ProjectLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  labelId Int       @map("label_id")
+
+  @@id([projectId, labelId])
+  @@map("project_labels_on_architectural_projects")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// PROJECTS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Строительный проект
+model Project extends Base, Sortable, Archivable {
+  /// Обложка (объект в S3)
+  cover   StorageObject? @relation(fields: [coverId], references: [id])
+  coverId String?        @map("cover_id")
+
+  /// Приоритет
+  priority Priority      @default(Normal)
+  /// Статус
+  status   ProjectStatus @default(Draft)
+
+  /// Название проекта
+  title       String  @unique @trim
+  /// Описание проекта
+  description String?
+
+  /// Заметки
+  notes String?
+
+  /// Крайний срок проекта
+  deadline DateTime? @db.Date
+
+  /// Архитектурные проекты, связанные с этим проектом
+  architecturalProjects ArchitecturalProjectOnConstructionProject[]
+  /// Этапы строительства проекта
+  stages                ProjectStage[]
+  /// Задачи проекта
+  tasks                 TaskOnEntity[]
+  /// Участники проекта
+  members               ProjectMember[]
+  /// Контакты, связанные с проектом
+  contacts              ProjectContact[]
+  /// История изменений
+  auditTrails           AuditTrail[]
+  /// Комментарии
+  comments              Comment[]
+  /// Заказы снабжения
+  orders                SupplyOrder[]
+  /// Запросы на снабжение
+  supplyRequests                SupplyRequest[]
+  /// Акты работ
+  workActs                               WorkAct[]
+  /// Отчеты по проекту
+  reports               ProjectReport[]
+  /// Связь с CashFlow
+  cashFlows CashFlow[]
+
+  /// Геопозиция
+  latitude  Float @default(55.7558) @gte(-90) @lte(90)
+  longitude Float @default(37.6173) @gte(-180) @lte(180)
+
+  /// Адрес строительного объекта
+  address          String @default("")
+  /// Кадастровый номер участка
+  cadastralNumber  String @default("") @map("cadastral_number")
+  /// Расстояние от МКАД
+  distanceFromMKAD Float  @default(0) @map("distance_from_mkad") @gte(0)
+
+  planPayments PlanPayment[]
+
+  /// Номер договора
+  contractNumber        String?            @unique @map("contract_number")
+  /// Дата подписания договора
+  contractSignedDate    DateTime?          @map("contract_signed_date") @db.Date
+  /// Сумма договора
+  contractAmount        Decimal            @default(0.0) @map("contract_amount") @db.Decimal(19, 4) @gte(0)
+  /// Срок выполнения по договору (в днях)
+  contractDuration      Int                @default(0) @map("contract_duration") @gte(0)
+  isContractSigned  Boolean @default(false) @map("is_contract_signed")
+  /// Шаблон договора (файл)
+  contractTemplate      File?              @relation("ProjectContractTemplate")
+  /// Скан договора (файл)
+  contractScan          File?              @relation("ProjectContractScan")
+  /// Плановые платежи по договору
+  contractPlanPayments PlanPayment[] @relation("ProjectContract")
+  /// Этапы платежей
+  paymentStages PaymentStage[]
+  /// Дополнительные соглашения к договору
+  agreements            ProjectAgreement[]
+
+  /// Файлы проектной документации
+  projectArchitecturalDocumentationFiles ProjectArchitecturalDocumentationFile[]
+  /// Техническое задание
+  specificationLines        ProjectSpecificationLine[]
+  specificationSections        ProjectSpecificationSection[]
+
+  /// Папка проекта на диске
+  folder   Folder @relation(fields: [folderId], references: [id])
+  folderId Int    @unique @map("folder_id")
+
+  /// Папка для документов проекта
+  documentsFolder          Folder @relation("DocumentsFolder", fields: [documentsFolderId], references: [id])
+  documentsFolderId        Int    @unique @map("documents_folder_id")
+  /// Папка для медиа-файлов проекта
+  mediaFilesFolder         Folder @relation("MediaFilesFolder", fields: [mediaFilesFolderId], references: [id])
+  mediaFilesFolderId       Int    @unique @map("media_files_folder_id")
+  /// Папка для проектной документации строительного проекта
+  architecturalDocumentsFolder   Folder @relation("ArchitecturalDocumentsFolder", fields: [architecturalDocumentsFolderId], references: [id])
+  architecturalDocumentsFolderId Int    @unique @map("project_architectural_documents_folder_id")
+
+  labels LabelOnProject[]
+
+  /// Клиент (контрагент)
+  client   Counterparty? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  clientId Int?          @map("client_id")
+  /// Компания на которую заключен договор
+  company                                CompanyLegalEntity?                         @relation(fields: [companyId], references: [id])
+  companyId                   Int?                                        @map("company_id")
+
+  notifications Notification[]
+
+  @@map("projects")
+
+  @@allow('all', auth().role == 'Owner' || auth().role == 'Admin' || auth().role == 'Director' || members?[userId == auth().id])
+  @@allow('create', true)
+}
+
+/// Промежуточная модель для медиа-файлов проекта
+model ProjectMediaFile extends Base {
+  /// Связь с файлом
+  file   File @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  fileId Int  @unique @map("file_id")
+
+  /// Связь со этап проекта
+  stage    ProjectStage?  @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  stageId  Int?           @map("stage_id")
+  /// Связь с работой проекта
+  work     ProjectWork?   @relation(fields: [workId], references: [id], onDelete: SetNull)
+  workId   Int?           @map("work_id")
+  /// Связь с отчетом проекта
+  report   ProjectReport? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  reportId Int?           @map("report_id")
+
+  @@map("project_media_files")
+
+ @@allow('all', true)
+}
+
+/// Строка технической спецификации проекта
+model ProjectSpecificationLine extends Base, Sortable {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Значение строки
+  value String
+
+  /// Изменения в рамках доп. соглашений
+  projectAgreementChanges ProjectAgreementOnSpecificationLine[]
+
+  @@map("projects_specification_lines")
+
+  @@allow('all', true)
+}
+/// Секция технической спецификации проекта
+model ProjectSpecificationSection extends Base, Sortable {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+   /// Значение строки
+  value String
+
+  @@map("projects_specification_sections")
+
+  @@allow('all', true)
+}
+
+/// Модель для связи тех. спецификации и доп. соглашений
+model ProjectAgreementOnSpecificationLine {
+  /// Действие над строкой (Added/Changed)
+  action ProjectAgreementOnSpecificationLineAction
+  /// Новое значение
+  value  String
+
+  /// Связь с исходной строкой
+  line   ProjectSpecificationLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  lineId Int                      @map("line_id")
+
+  /// Связь с доп. соглашением
+  agreement   ProjectAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  agreementId Int              @map("agreement_id")
+
+  /// Дата внесения изменений
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([lineId, agreementId])
+  @@map("project_agreements_on_specification_lines")
+
+  @@allow('all', true)
+}
+
+/// Файл проектной документации строительного проекта
+model ProjectArchitecturalDocumentationFile extends Base {
+  /// Название документа
+  title String @trim
+
+  /// Флаг необходимости данного вида документации перед началом проекта
+  needBeforeStart Boolean @default(false) @map("need_before_start")
+
+  /// Связь с строительным проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  file   File? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  fileId Int? @unique @map("file_id")
+
+  @@unique([title, projectId])
+  @@map("project_architectural_documentation_files")
+
+  @@allow('all', true)
+}
+
+/// Отчет по проекту
+model ProjectReport extends Base, Ownable {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Заголовок отчета
+  title   String @trim
+  /// Текст отчета
+  content String?
+
+  // Период отчета
+
+  // От
+  from DateTime @db.Date
+  // До
+  to DateTime @db.Date
+
+  /// Ссылка на этап проекта
+  projectStage   ProjectStage? @relation(fields: [projectStageId], references: [id])
+  projectStageId Int?          @map("project_stage_id")
+
+  /// Ссылка на конкретную работу
+  projectWork   ProjectWork? @relation(fields: [projectWorkId], references: [id])
+  projectWorkId Int?         @map("project_work_id")
+
+  /// Медиа-файлы, связанные с отчетом
+  mediaFiles ProjectMediaFile[]
+
+  /// Вложения по отчету
+  attachments Attachment[]
+
+  comments Comment[]
+
+  /// Задачи
+  tasks          TaskOnEntity[]
+
+  @@map("project_reports")
+
+  @@allow('all', true)
+}
+
+/// Участник проекта
+model ProjectMember {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Связь с пользователем
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  /// Дата назначения
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  /// Дата последнего обновления
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@id([userId, projectId])
+  @@map("project_members")
+
+  @@allow('all', true)
+}
+
+/// Связь контакта с проектом
+model ProjectContact {
+  /// Комментарий к контакту в рамках проекта
+  comment String?
+
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Связь с контактом
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int     @map("contact_id")
+
+  /// Дата назначения
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  /// Дата последнего обновления
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@id([contactId, projectId])
+  @@map("project_contacts")
+
+  @@allow('all', true)
+}
+
+/// Дополнительное соглашение к проекту
+model ProjectAgreement extends Base, Ownable {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Номер соглашения
+  number         String @trim
+  /// Заголовок
+  title          String @trim
+  /// Текст документа
+  documentText   String    @map("document_text")
+  /// Изменение длительности договора
+  durationChange Int       @default(0) @map("duration_change")
+  /// Изменение суммы договора
+  amountChange   Decimal   @default(0.0) @map("amount_change") @db.Decimal(19, 4)
+  /// Дата подписания доп. соглашения
+  signedDate     DateTime? @map("signed_date") @db.Date
+
+  isSigned Boolean @default(false) @map("is_signed")
+
+  /// Строки тех. спецификации, затронутые соглашением
+  specificationLines ProjectAgreementOnSpecificationLine[]
+
+  /// Плановые платежи по доп соглашению
+  planPayments PlanPayment[]
+
+  /// Файл-шаблон доп. соглашения
+  template File? @relation("ProjectAgreementTemplates")
+  /// Файл-скан подписанного доп. соглашения
+  scan     File? @relation("ProjectAgreementScans")
+
+  @@unique([projectId, number])
+  @@map("project_agreements")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// PROJECT ESTIMATE & GPR
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+/// Этап проекта
+model ProjectStage extends Base, Sortable, Ownable {
+  /// Описание
+  description String?
+
+  /// Флаг этапа сверх плана
+  isOverhead Boolean @default(false) @map("is_overhead")
+  isCanceled Boolean @default(false) @map("is_canceled")
+
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Связь со справочным этапом
+  stage   Stage @relation(fields: [stageId], references: [id])
+  stageId Int   @map("stage_id")
+
+  /// Работы в рамках этапа
+  works ProjectWork[]
+
+  /// Отчеты
+  reports        ProjectReport[]
+  /// Медиа-файлы
+  mediaFiles     ProjectMediaFile[]
+  /// Пункты чек-листа
+  checklistItems ProjectStageChecklistItem[]
+  /// ДДС
+  cashFlows        CashFlow[]
+  /// Связь с этапами оплаты
+  paymentStages PaymentToProjectStage[]
+
+  @@map("project_stages")
+
+  @@allow('all', true)
+}
+
+/// Пункт контрольного списка этапа проекта
+model ProjectStageChecklistItem extends Base, Sortable {
+  /// Заголовок пункта
+  title     String @trim
+  /// Флаг выполнения
+  isChecked Boolean @default(false) @map("is_checked")
+
+  /// Связь с этапом проекта
+  stage   ProjectStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stageId Int          @map("stage_id")
+
+  /// Дата выполнения пункта контрольного списка
+  checkedAt DateTime? @map("checked_at")
+
+  @@map("project_stage_checklist_items")
+
+  @@allow('all', true)
+}
+
+enum ProjectWorkStatus {
+  Open @map("open")
+  InProgress @map("in_progress")
+  Done @map("done")
+  Completed @map("completed")
+
+  @@map("project_work_status")
+}
+
+/// Работа в проекте
+model ProjectWork extends Base, Sortable, Ownable {
+  /// Статус
+  status ProjectWorkStatus @default(Open)
+
+  /// Флаг работы сверх плана
+  isOverhead Boolean @default(false) @map("is_overhead")
+  isCanceled Boolean @default(false) @map("is_canceled")
+
+  /// Связь с этапом проекта
+  stage   ProjectStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stageId Int          @map("stage_id")
+
+  /// Комментарий
+  comment String?
+
+  /// Плановый объем
+  planVolume      Decimal                    @default(0.0) @db.Decimal(19, 4) @gte(0) @map("plan_volume")
+  /// Фактический объем
+  actualVolume    Decimal                    @default(0.0) @db.Decimal(19, 4) @gte(0) @map("actual_volume")
+
+  /// Плановая цена за единицу
+  planUnitPrice   Decimal                    @default(0.0) @map("plan_unit_price") @db.Decimal(19, 4) @gte(0)
+  /// Фактическая цена за единицу
+  actualUnitPrice Decimal                    @default(0.0) @map("actual_unit_price") @db.Decimal(19, 4) @gte(0)
+  /// Фактическая цена
+  actualPrice Decimal                    @default(0.0) @map("actual_price") @db.Decimal(19, 4) @gte(0)
+
+  /// Стоимость работ(план)
+  planWorkPrice Decimal                    @default(0.0) @map("plan_work_price") @db.Decimal(19, 4) @gte(0)
+  /// Стоимость материалов(план)
+  planMaterialPrice Decimal                    @default(0.0) @map("plan_material_price") @db.Decimal(19, 4) @gte(0)
+  /// Прочие расходы(план)
+  planOtherExpenses Decimal                    @default(0.0) @map("plan_other_expenses") @db.Decimal(19, 4) @gte(0)
+
+  /// Стоимость работ(факт)
+  actualWorkPrice Decimal                    @default(0.0) @map("actual_work_price") @db.Decimal(19, 4) @gte(0)
+  /// Стоимость материалов(факт)
+  actualMaterialPrice Decimal                    @default(0.0) @map("actual_material_price") @db.Decimal(19, 4) @gte(0)
+  /// Прочие расходы(факт)
+  actualOtherExpenses Decimal                    @default(0.0) @map("actual_other_expenses") @db.Decimal(19, 4) @gte(0)
+
+
+  /// Единица измерения
+  unitMeasure   UnitMeasure @relation(fields: [unitMeasureId], references: [id])
+  unitMeasureId Int         @map("unit_measure_id")
+
+  /// Запланированная дата начала
+  startedAt       DateTime  @map("started_at")
+  /// Фактическая дата начала
+  factStartedAt   DateTime? @map("fact_started_at")
+  /// Запланированная дата завершения
+  completedAt     DateTime  @map("completed_at")
+  /// Фактическая дата завершения
+  factCompletedAt DateTime? @map("fact_completed_at")
+
+  /// Связь со справочной работой
+  work   Work @relation(fields: [workId], references: [id])
+  workId Int  @map("work_id")
+
+  /// Зависимости (работы, от которых зависит)
+  dependsOn      ProjectWorkDependency[] @relation("DependsOn")
+  /// Работы, которые зависят от текущей
+  dependentWorks ProjectWorkDependency[] @relation("DependentWorks")
+
+  /// Субподрядчики
+  subcontractors   SubcontractorOnProjectWork[]
+  /// Пункты контрольного списка
+  checklistItems   ProjectWorkChecklistItem[]
+  /// Ресурсы
+  resources        ProjectResource[]
+  /// Медиа-файлы
+  mediaFiles       ProjectMediaFile[]
+  /// Отчеты проекта
+  reports          ProjectReport[]
+  actItems         WorkActItem[]
+
+  issues ProjectIssue[]
+
+  @@map("project_works")
+
+  @@allow('all', true)
+}
+
+model WorkActItem extends Base, Sortable {
+  comment       String?
+
+  amount        Decimal     @db.Decimal(19, 4) @gte(0)
+
+  workAct       WorkAct     @relation(fields: [workActId], references: [id], onDelete: Cascade)
+  workActId     Int         @map("work_act_id")
+
+  projectWork   ProjectWork @relation(fields: [projectWorkId], references: [id])
+  projectWorkId Int         @map("project_work_id")
+
+  @@map("project_work_act_items")
+
+  @@allow('all', true)
+}
+
+enum WorkActStatus {
+    Open       @map("open")
+    InProgress @map("in_progress")
+    Done       @map("done")
+
+    @@map("work_act_status")
+}
+
+/// Акты работы
+model WorkAct extends Base, Ownable {
+  /// Статус
+  status          WorkActStatus @default(Open)
+
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Примечание
+  comment         String?
+
+  /// Субподрядчик
+  subcontractor   Counterparty? @relation(fields: [subcontractorId], references: [id])
+  subcontractorId Int?          @map("subcontractor_id")
+
+  /// Дата
+  date         DateTime?
+
+  /// Позиции актов
+  items        WorkActItem[]
+  /// Плановые платежи
+  planPayments PlanPayment[]
+  /// Вложения (например, фото работ)
+  attachments  Attachment[]
+  // Комментарии
+  comments      Comment[]
+
+  @@map("work_acts")
+
+  @@allow('all', true)
+}
+
+/// Связь работы проекта и субподрядчика
+model SubcontractorOnProjectWork {
+  /// Связь с работой
+  projectWork   ProjectWork @relation(fields: [projectWorkId], references: [id], onDelete: Cascade)
+  projectWorkId Int         @map("project_work_id")
+
+  /// Субподрядчик
+  subcontractor   Counterparty @relation(fields: [subcontractorId], references: [id])
+  subcontractorId Int          @map("subcontractor_id")
+
+  @@id([subcontractorId, projectWorkId])
+  @@map("subcontractors_on_project_works")
+
+  @@allow('all', true)
+}
+
+model ProjectIssue extends Base {
+  type ProjectIssueType
+
+  dueDate DateTime @map("due_date")
+
+  title       String @trim
+  description String?
+
+  resolvedAt DateTime? @map("resolved_at")
+  // Выявлено
+  revealedAt DateTime? @map("revealed_at")
+
+  /// Связь с работой
+  projectWork   ProjectWork @relation(fields: [projectWorkId], references: [id], onDelete: Cascade)
+  projectWorkId Int     @map("project_work_id")
+
+  attachments Attachment[]
+  comments Comment[]
+  /// Задачи
+  tasks          TaskOnEntity[]
+
+  @@map("project_issues")
+
+  @@allow('all', true)
+}
+
+/// Пункты контрольного работы проекта
+model ProjectWorkChecklistItem extends Base, Sortable {
+  /// Связь с работой
+  work   ProjectWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  workId Int         @map("work_id")
+
+  /// Название пункта
+  title     String @trim
+  /// Флаг выполнения
+  isChecked Boolean @default(false) @map("is_checked")
+
+
+  /// Дата выполнения пункта контрольного списка
+  checkedAt DateTime? @map("checked_at")
+
+  @@map("project_work_checklist_items")
+
+  @@allow('all', true)
+}
+
+/// Зависимость одной работы проекта от другой
+model ProjectWorkDependency {
+  /// Работа, которая зависит
+  dependentWork   ProjectWork @relation("DependentWorks", fields: [dependentWorkId], references: [id])
+  dependentWorkId Int         @map("dependent_work_id")
+
+  /// Работа, от которой зависит
+  dependsOnWork   ProjectWork @relation("DependsOn", fields: [dependsOnWorkId], references: [id])
+  dependsOnWorkId Int         @map("depends_on_work_id")
+
+  @@id([dependentWorkId, dependsOnWorkId])
+  @@map("project_work_dependencies")
+
+  @@allow('all', true)
+}
+
+/// Ресурс в рамках работы проекта
+model ProjectResource extends Base, Sortable, Ownable {
+  /// Флаг ресурса сверх плана
+  isOverhead Boolean @default(false) @map("is_overhead")
+  isCanceled Boolean @default(false) @map("is_canceled")
+
+  /// Работа проекта
+  work   ProjectWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  workId Int         @map("work_id")
+
+  /// Примечание
+  comment String?
+
+  /// Плановый объем
+  planVolume      Decimal             @default(0.0) @db.Decimal(19, 4) @gte(0) @map("plan_volume")
+  /// Фактический объем
+  actualVolume    Decimal             @default(0.0) @db.Decimal(19, 4) @gte(0) @map("actual_volume")
+  /// Заказанный объем
+  orderedVolume    Decimal             @default(0.0) @db.Decimal(19, 4) @gte(0) @map("ordered_volume")
+
+  /// Плановая цена за единицу
+  planUnitPrice   Decimal             @default(0.0) @map("plan_unit_price") @db.Decimal(19, 4) @gte(0)
+  /// Фактическая цена за единицу
+  actualUnitPrice Decimal             @default(0.0) @map("actual_unit_price") @db.Decimal(19, 4) @gte(0)
+
+  /// Фактическая цена 
+  actualPrice Decimal             @default(0.0) @map("actual_price") @db.Decimal(19, 4) @gte(0)
+
+  /// Единица измерения
+  unitMeasure   UnitMeasure @relation(fields: [unitMeasureId], references: [id])
+  unitMeasureId Int         @map("unit_measure_id")
+
+  /// Справочный ресурс
+  resource   Resource @relation(fields: [resourceId], references: [id])
+  resourceId Int      @map("resource_id")
+
+  /// Поставщик (контрагент)
+  supplier   Counterparty? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplierId Int?          @map("supplier_id")
+
+  /// Позиции заказов
+  orderItems      SupplyOrderItem[]
+
+  @@map("project_resources")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// SUPPLY MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Строка (позиция) в заказе ресурсов
+model SupplyOrderItem extends Base, Sortable {
+  /// Комментарий
+  comment           String?
+
+  /// Заказываемый объем
+  volume            Decimal         @db.Decimal(19, 4) @gte(0)
+
+  /// Стоимость единицы, за которую заказываем
+  unitPrice         Decimal         @map("unit_price") @db.Decimal(19, 4) @gte(0)
+
+  /// Связь с заказом
+  supplyOrder   SupplyOrder @relation(fields: [supplyOrderId], references: [id], onDelete: Cascade)
+  supplyOrderId Int           @map("supply_order_id")
+
+  /// Связь с ресурсом проекта
+  projectResource   ProjectResource @relation(fields: [projectResourceId], references: [id])
+  projectResourceId Int             @map("project_resource_id")
+
+  @@map("supply_order_items")
+
+  @@allow('all', true)
+}
+
+/// Статус заказа на снабжение
+enum SupplyOrderStatus {
+  /// В процессе (ищем поставщика, оплачиваем)
+  InProgress   @map("in_progress")
+  /// В производстве
+  InProduction @map("in_production")
+  /// В доставке
+  InDelivery   @map("in_delivery")
+  /// Завершен (принят)
+  Done         @map("done")
+
+  @@map("supply_order_status")
+}
+
+/// Заказ на снабжение
+model SupplyOrder extends Base, Ownable {
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  /// Статус заказа
+  status SupplyOrderStatus @default(InProgress)
+
+  title String
+
+  /// Примечание
+  comment String?
+
+  /// Поставщик
+  supplier   Counterparty? @relation(fields: [supplierId], references: [id])
+  supplierId Int?          @map("supplier_id")
+
+  /// Дата доставки
+  deliveryDate DateTime? @map("delivery_date")
+
+  /// Дата начала производства
+  productionStartDate DateTime? @map("production_start_date")
+  /// Дата окончания производства
+  productionEndDate   DateTime? @map("production_end_date")
+
+  /// Позиции заказа
+  items SupplyOrderItem[]
+
+  /// Вложения (например, фото приемки)
+  attachments Attachment[]
+  /// Комментарии
+  comments    Comment[]
+
+  /// Плановые платежи
+  planPayments PlanPayment[]
+
+  @@map("supply_orders")
+
+  @@allow('all', true)
+}
+/// Запрос на снабжение
+model SupplyRequest extends Base, Ownable {
+  content      String
+
+  deadline     DateTime?
+  deliveryDate DateTime?
+  acceptedAt   DateTime?
+
+  status       SupplyRequestStatus @default(New)
+
+  /// Связь с проектом
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int     @map("project_id")
+
+  attachments Attachment[]
+  comments Comment[]
+
+  @@map("supply_requests")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// FINANCES MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Статья учета
+model FinancialArticle extends Base, Archivable, Sortable {
+  /// Тип (Income/Outcome/Transfer)
+  type     TransactionType
+  /// Вид деятельности
+  kind     TransactionKind
+  /// Категория
+  category TransactionCategory
+
+  /// Название статьи
+  title       String  @unique @trim
+  /// Описание
+  description String?
+
+  /// Связь с CashFlow
+  cashFlows CashFlow[]
+
+  planPayments PlanPayment[]
+
+  /// Родительская статья
+  parent      FinancialArticle?  @relation("SubCategories", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId    Int? @map("parent_id")
+  /// Дочерние статьи
+  subArticles FinancialArticle[] @relation("SubCategories")
+
+  @@map("financial_articles")
+
+  @@allow('all', true)
+}
+
+/// Транзакция
+model Transaction extends Base, Ownable {
+  /// Тип (Income/Outcome/Transfer)
+  type    TransactionType
+  /// Дата транзакции
+  date    DateTime        @db.Date 
+  /// Комментарий/описание
+  comment String?
+  /// Сумма
+  amount  Decimal         @db.Decimal(19, 4) @gte(0)
+
+  /// Связь с CashFlow
+  cashFlows CashFlow[]
+
+  /// С какого счета (для расходов/перевода)
+  fromAccount   FinancialAccount? @relation("FromAccount", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  fromAccountId Int? @map("from_account_id")
+  /// На какой счет (для доходов/перевода)
+  toAccount     FinancialAccount? @relation("ToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+  toAccountId   Int? @map("to_account_id")
+
+  /// Контрагент (привязка)
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+  counterpartyId Int? @map("counterparty_id")
+
+  /// Вложения к транзакции
+  attachments Attachment[]
+  /// Комментарии
+  comments Comment[]
+
+  @@map("transactions")
+
+  @@allow('all', true)
+}
+
+/// Движение денежных средств (привязка к категории, этапу оплаты и другие)
+model CashFlow extends Base {
+  /// Связь с транзакцией
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transactionId Int @map("transaction_id")
+  /// Связь с транзакцией
+  paymentStage   PaymentStage? @relation(fields: [paymentStageId], references: [id], onDelete: Cascade)
+  paymentStageId Int? @map("payment_stage_id")
+
+  /// Статья учета
+  article   FinancialArticle? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId Int?              @map("article_id")
+
+  /// Сумма в рамках транзакции
+  amount  Decimal @db.Decimal(19, 4) @gte(0)
+  /// Примечание
+  comment String  @default("")
+
+  /// Дата начисление
+  accrualDate    DateTime        @db.Date @map("accrual_date")
+
+  // Плановый платеж
+  planPayment PlanPayment? @relation(fields: [planPaymentId], references: [id])
+  planPaymentId Int? @map("plan_payment_id")
+
+  projectStage ProjectStage? @relation(fields: [projectStageId], references: [id])
+  projectStageId Int? @map("project_stage_id")
+
+  // Группы
+
+  // По проекту
+  project Project? @relation(fields: [projectId], references: [id])
+  projectId Int? @map("project_id")
+
+  // По архитектурному проекту
+  architecturalProject ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id])
+  architecturalProjectId Int? @map("architectural_project_id")
+
+  @@map("cash_flows")
+
+  @@allow('all', true)
+}
+
+/// Этап оплаты
+model PaymentStage extends Base {
+  /// Название (за что)
+  title String
+  /// Сумма
+  amount  Decimal         @db.Decimal(19, 4) @gte(0)
+  /// Дата
+  date    DateTime        @db.Date
+  /// Связь с CashFlow
+  cashFlows CashFlow[]
+
+  /// Связь с этапами
+  projectStages PaymentToProjectStage[]
+
+  // Группы
+
+  /// По проекту
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// По архитектурному проекту
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+  @@map("payment_stages")
+
+  @@allow('all', true)
+}
+model PaymentToProjectStage {
+  /// Связь с этапом оплаты
+  paymentStage     PaymentStage  @relation(fields: [paymentStageId], references: [id], onDelete: Cascade)
+  paymentStageId   Int          @map("payment_stage_id")
+  /// Связь с этапом оплаты
+  projectStage     ProjectStage  @relation(fields: [projectStageId], references: [id], onDelete: Cascade)
+  projectStageId   Int          @map("project_stage_id")
+
+  percent Int
+
+  @@id([paymentStageId, projectStageId])
+  @@map("payment_on_project_stages")
+
+  @@allow('all', true)
+}
+
+/// Плановый платеж
+model PlanPayment extends Base, Ownable {
+  /// Тип (Income/Outcome)
+  type PlanPaymentType
+
+  /// Сумма
+  amount Decimal @db.Decimal(19, 4) @gte(0)
+
+  /// Планируемая дата платежа
+  date DateTime? @db.Date
+
+  /// Название
+  title      String @trim
+  /// Описание
+  description String?
+
+  cashFlows CashFlow[]
+
+  account FinancialAccount? @relation(fields: [accountId], references: [id])
+  accountId Int? @map("account_id")
+
+  /// Контрагент
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+  counterpartyId Int? @map("counterparty_id")
+
+  article   FinancialArticle? @relation(fields: [articleId], references: [id])
+  articleId Int? @map("article_id")
+
+  /// Вложения
+  attachments Attachment[]
+  /// Комментарии
+  comments    Comment[]
+
+  // Группы
+
+ /// По проекту
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// По архитектурному проекту
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+ // Связи
+
+  /// По договору подряда
+  projectContract   Project? @relation("ProjectContract", fields: [projectContractId], references: [id], onDelete: Cascade)
+  projectContractId Int?     @map("project_contract_id")
+
+  /// По доп. соглашению договора подряда
+  projectAgreement   ProjectAgreement? @relation(fields: [projectAgreementId], references: [id], onDelete: Cascade)
+  projectAgreementId Int?              @map("project_agreement_id")
+
+  /// По договору арх проекта
+  architecturalProjectContract   ArchitecturalProject? @relation("ArchitecturalProjectContract", fields: [architecturalProjectContractId], references: [id], onDelete: Cascade)
+  architecturalProjectContractId Int?                  @map("architectural_project_contract_id")
+
+  /// По заказу
+  supplyOrder   SupplyOrder? @relation(fields: [supplyOrderId], references: [id], onDelete: Cascade)
+  supplyOrderId Int?           @map("supply_order_id")
+
+  /// По акту работ
+  workAct                WorkAct?              @relation(fields: [workActId], references: [id])
+  workActId              Int?                  @map("work_act_id")
+
+  @@map("plan_payments")
+
+  @@allow('all', true)
+}
+
+/// Финансовый счет
+model FinancialAccount extends Base, Sortable, Archivable {
+  /// Тип счета
+  type FinancialAccountType
+
+  /// Название (уникальное)
+  title String @unique @trim
+
+  /// Корр. счет (для расчетных)
+  correspondentAccount String?              @map("correspondent_account")
+  /// Расчетный счет
+  number               String?
+  /// БИК
+  bankCode      String?
+  /// Название банка
+  bankName String? @map("bank_name")
+
+  /// Начальный остаток
+  initialBalance Decimal @default(0.0) @map("initial_balance") @db.Decimal(19, 4)
+
+  /// Транзакции, где этот счет - отправитель
+  outcomeTransactions Transaction[] @relation("FromAccount")
+  /// Транзакции, где этот счет - получатель
+  incomeTransactions  Transaction[] @relation("ToAccount")
+
+  planPayments PlanPayment[]
+
+  manager                User?                @relation(fields: [managerId], references: [id])
+  managerId              Int?                 @map("manager_id")
+
+  @@map("financial_accounts")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// TASKS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Промежуточная модель «задача на сущности»
+model TaskOnEntity extends Base, Sortable {
+  /// Связь с задачей
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int  @map("task_id")
+
+  /// Сущность, к которой привязана задача
+  entity TaskableEntity
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  /// Связь с проектом
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// Связь с отчетом по проекту
+  projectReport   ProjectReport? @relation(fields: [projectReportId], references: [id], onDelete: Cascade)
+  projectReportId Int?     @map("project_report_id")
+  /// Связь с проблемой
+  projectIssue   ProjectIssue? @relation(fields: [projectIssueId], references: [id], onDelete: Cascade)
+  projectIssueId Int?     @map("project_issue_id")
+
+  /// Связь с архитектурным проектом
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+  @@unique([taskId, projectId])
+  @@unique([taskId, contactId])
+  @@unique([taskId, architecturalProjectId])
+  @@unique([taskId, projectReportId])
+  @@unique([taskId, projectIssueId])
+  @@map("tasks_on_entities")
+
+  @@allow('all', true)
+}
+
+/// Модель задачи
+model Task extends Base, Sortable, Ownable, Archivable {
+  /// Статус задачи
+  status   TaskStatus @default(Open)
+  /// Приоритет задачи
+  priority Priority @default(Normal)
+
+  /// Обложка задачи (файл в S3)
+  cover   StorageObject? @relation(fields: [coverId], references: [id])
+  coverId String?        @map("cover_id")
+
+  /// Название задачи
+  title       String @trim
+  /// Описание задачи
+  description String?
+
+  /// Дедлайн
+  dueDate DateTime? @map("due_date")
+
+  /// Родительская задача (при наличии)
+  parent   Task?  @relation("SubTasks", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId Int? @map("parent_id")
+   /// Причина отклонения
+  rejectReason String? @map("reject_reason")
+
+  /// Подзадачи
+  subTasks Task[] @relation("SubTasks")
+
+  /// Участники задачи
+  members       TaskMember[]
+  /// Чек-листы
+  checklists    TaskChecklist[]
+  /// Комментарии
+  comments      Comment[]
+  /// Вложения
+  attachments   Attachment[]
+  /// Привязка к другим сущностям
+  entities      TaskOnEntity[]
+  /// История аудита
+  auditTrails   AuditTrail[]
+  /// Метки
+  labels        LabelOnTask[]
+
+  /// События по статусам (логи)
+  lifeCycleStatusEvents TaskLifeCycleStatusEvent[]
+
+  /// Уведомления по задаче
+  notifications Notification[]
+
+  @@map("tasks")
+
+  @@allow('all', true)
+}
+
+/// Модель метки для задачи
+model TaskLabel extends Base {
+  /// Название метки
+  title String @unique @trim
+  /// Цвет метки
+  color String
+
+  /// Связь с задачами
+  tasks LabelOnTask[]
+
+  @@map("task_labels")
+
+  @@allow('all', true)
+}
+
+/// Промежуточная модель связь метки и задачи
+model LabelOnTask {
+  /// Связь с задачей
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int  @map("task_id")
+
+  /// Связь с меткой
+  label   TaskLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  labelId Int       @map("label_id")
+
+  @@id([taskId, labelId])
+  @@map("task_labels_on_tasks")
+
+  @@allow('all', true)
+}
+
+/// Событие смены статуса задачи
+model TaskLifeCycleStatusEvent {
+  /// Уникальный идентификатор
+  id Int @id @default(autoincrement())
+
+  /// Новый статус
+  status       TaskStatus
+  /// Причина отклонения (если статус подразумевает отказ)
+  rejectReason String?    @map("reject_reason")
+
+  /// Связь с задачей
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int  @map("task_id")
+
+  /// Дата события
+  date DateTime @default(now())
+
+  @@map("task_life_cycle_status_events")
+
+  @@allow('all', true)
+}
+
+/// Участник задачи
+model TaskMember {
+  /// Роль участника в задаче
+  role TaskMemberRole
+
+  /// Связь с задачей
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int  @map("task_id")
+
+  /// Связь с пользователем
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  /// Дата назначения
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  /// Дата последнего обновления
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@id([taskId, userId])
+  @@map("task_members")
+
+  @@allow('all', true)
+}
+
+/// Чек-лист внутри задачи
+model TaskChecklist extends Base, Sortable, Ownable {
+  /// Название чек-листа
+  title String @trim
+
+  /// Пункты чек-листа
+  items TaskChecklistItem[]
+
+  /// Связь с задачей
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int  @map("task_id")
+
+  @@map("task_checklists")
+
+  @@allow('all', true)
+}
+
+/// Пункт чек-листа задачи
+model TaskChecklistItem extends Base, Sortable {
+  /// Название пункта
+  title     String @trim
+  /// Флаг выполнения
+  isChecked Boolean @default(false) @map("is_checked")
+
+  /// Связь с чек-листом
+  checklist   TaskChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  checklistId Int           @map("checklist_id")
+
+  @@map("task_checklist_items")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// CONTACTS MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Модель Контакта
+model Contact extends Base, Ownable {
+  /// Типы контакта
+  types ContactType[] @default([])
+
+  /// Имя
+  name       String @default("")
+  /// Фамилия
+  surname    String @default("")
+  /// Отчество
+  patronymic String @default("")
+
+  /// Уточнение (произвольное)
+  clarification String @default("")
+
+  /// Пол
+  gender        Gender        @default(Ambiguous)
+  /// Семейное положение
+  maritalStatus MaritalStatus @default(Undisclosed) @map("marital_status")
+
+  /// День рождения
+  birthday DateTime? @db.Date
+
+  /// Email (уникальный)
+  email String? @unique @email
+  /// Телефон (уникальный)
+  phone String? @unique
+
+  /// Заметки
+  notes String?
+
+  /// Социальные сети
+  socialNetworks ContactSocialNetwork[]
+
+  /// Комментарии к контакту
+  comments       Comment[]
+  /// Вложения
+  attachments    Attachment[]
+  /// Задачи
+  tasks          TaskOnEntity[]
+  /// Контрагенты
+  counterparties ContactOnCounterparty[]
+  /// Проекты
+  projects       ProjectContact[]
+  /// История аудита
+  auditTrails    AuditTrail[]
+
+  /// Связь с пользователем (обратная ссылка)
+  user User? @relation("UserContact")
+
+  @@map("contacts")
+
+  @@allow('all', true)
+}
+
+/// Модель записи соц. сети для контакта
+model ContactSocialNetwork extends Base {
+  /// Платформа (VK, Telegram и т.д.)
+  platform SocialNetwork
+  /// Никнейм или ID
+  username String
+
+  /// Связь с контактом
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int     @map("contact_id")
+
+  @@unique([contactId, platform, username])
+  @@map("contact_social_networks")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// REFERENCES MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Справочный этап
+model Stage extends Base, Archivable {
+  /// Название этапа
+  title       String  @unique @trim
+  /// Описание
+  description String?
+
+  /// Работы
+  works          WorkOnStage[]
+  /// Пункты контрольного списка
+  checklistItems String[]
+
+  /// Связанные этапы в проектах
+  projectStages ProjectStage[]
+
+  @@map("stages")
+
+  @@allow('all', true)
+}
+
+/// Связь работ и этапов (справочник)
+model WorkOnStage {
+  /// Связь с этапом
+  stage   Stage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stageId Int   @map("stage_id")
+
+  /// Связь с работой
+  work   Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  workId Int  @map("work_id")
+
+  @@id([stageId, workId])
+  @@map("works_on_stages")
+
+  @@allow('all', true)
+}
+
+/// Справочная работа
+model Work extends Base, Archivable {
+  /// Название работы (уникальное)
+  title       String  @unique @trim
+  /// Описание
+  description String?
+
+  /// Базовая продолжительность (дни)
+  duration Int @default(1) @gte(0)
+
+  /// Единица измерения
+  unitMeasure   UnitMeasure @relation(fields: [unitMeasureId], references: [id])
+  unitMeasureId Int         @map("unit_measure_id")
+
+  /// Цена за единицу
+  unitPrice Decimal @default(0.0) @map("unit_price") @db.Decimal(19, 4) @gte(0)
+
+  /// Ресурсы
+  resources ResourceOnWork[]
+
+  /// Субподрядчики
+  subcontractors SubcontractorOnWork[]
+  /// Пункты контрольного списка
+  checklistItems String[]
+
+  /// Связь с справочными этапами
+  stages       WorkOnStage[]
+  /// Связь с работами в проектах
+  projectWorks ProjectWork[]
+
+  @@map("works")
+
+  @@allow('all', true)
+}
+
+/// Связь субподрядчика и справочной работы
+model SubcontractorOnWork {
+  /// Цена за единицу
+  unitPrice Decimal @default(0.0) @map("unit_price") @db.Decimal(19, 4) @gte(0)
+
+  /// Справочная работа
+  work   Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  workId Int  @map("work_id")
+
+  /// Субподрядчик
+  subcontractor   Counterparty @relation(fields: [subcontractorId], references: [id], onDelete: Cascade)
+  subcontractorId Int          @map("subcontractor_id")
+
+  @@id([workId, subcontractorId])
+  @@map("subcontractors_on_works")
+
+  @@allow('all', true)
+}
+
+/// Связь ресурса и справочной работы
+model ResourceOnWork {
+  /// Объем ресурса на единицу работы
+  volume       Decimal @default(0.0) @db.Decimal(19, 4) @gte(0)
+  /// Флаг того, что количество ресурса не зависит от объема работы
+  volumeFrozen Boolean @default(false) @map("volume_frozen")
+
+  /// Справочная работа
+  work   Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  workId Int  @map("work_id")
+
+  /// Справочный ресурс
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  resourceId Int      @map("resource_id")
+
+  @@id([workId, resourceId])
+  @@map("resources_on_works")
+
+  @@allow('all', true)
+}
+
+/// Справочный ресурс
+model Resource extends Base, Archivable {
+  /// Тип (материал, механизм и т.д.)
+  type ResourceType
+
+  /// Название ресурса (уникальное)
+  title       String  @unique @trim
+  /// Описание
+  description String?
+
+  /// Цена за единицу
+  unitPrice     Decimal     @default(0.0) @map("unit_price") @db.Decimal(19, 4) @gte(0)
+  /// Единица измерения
+  unitMeasure   UnitMeasure @relation(fields: [unitMeasureId], references: [id])
+  unitMeasureId Int         @map("unit_measure_id")
+
+  /// Ссылка/URL
+  url String? @url
+
+  /// Целочисленный (true, если нужно учитывать только целое кол-во)
+  isInteger Boolean @default(false) @map("is_integer")
+
+  /// Поставщики
+  suppliers SupplierOnResource[]
+
+  /// Связь с работами
+  works            ResourceOnWork[]
+  /// Связь с ресурсами проекта
+  projectResources ProjectResource[]
+
+  @@map("resources")
+
+  @@allow('all', true)
+}
+
+/// Связь ресурса и поставщика
+model SupplierOnResource {
+  /// Цена за единицу
+  unitPrice Decimal @default(0.0) @map("unit_price") @db.Decimal(19, 4) @gte(0)
+  /// Ссылка на товар/услугу у поставщика
+  url       String? @url
+
+  /// Справочный ресурс
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  resourceId Int      @map("resource_id")
+
+  /// Поставщик
+  supplier   Counterparty @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  supplierId Int          @map("supplier_id")
+
+  @@id([resourceId, supplierId])
+  @@map("suppliers_on_resources")
+
+  @@allow('all', true)
+}
+
+/// Единицы измерения
+model UnitMeasure extends Base, Archivable {
+  /// Название (например, "Килограмм")
+  title String @unique @trim
+  /// Сокращение (например, "кг")
+  alias String @unique @trim
+
+  /// Связь со справочными работами
+  works            Work[]
+  /// Связь с работами в проектах
+  projectWorks     ProjectWork[]
+  /// Связь со справочными ресурсами
+  resources        Resource[]
+  /// Связь с ресурсами в проектах
+  projectResources ProjectResource[]
+
+  @@map("unit_measures")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// COUNTERPARTY MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Контрагент (клиент, поставщик, и т.д.)
+model Counterparty extends Base, Archivable {
+  /// Тип контрагента
+  type       CounterpartyType
+  /// Категории контрагента
+  categories CounterpartyCategory[] @default([Other])
+
+  /// Название компании или ФИО (уникальное)
+  title String  @unique @trim
+  /// ИНН (уникальный)
+  inn   String?
+
+  /// Полное название (для юр. лиц)
+  fullName  String? @map("full_name")
+  /// Краткое название (для юр. лиц)
+  shortName String? @map("short_name")
+  /// КПП
+  kpp       String?
+  /// ОГРН или ОГРНИП (уникальный)
+  ogrn      String? @unique
+  /// ОКПО
+  okpo      String?
+
+  // Для физ. лиц
+
+  /// Имя
+  name       String?
+  /// Фамилия
+  surname    String?
+  /// Отчество
+  patronymic String?
+
+  /// Серия паспорта
+  passportSeries         String?   @map("passport_series")
+  /// Номер паспорта
+  passportNumber         String?   @map("passport_number")
+  /// Дата выдачи
+  passportIssueDate      DateTime? @map("passport_issue_date") @db.Date
+  /// Кем выдан
+  passportIssuedBy       String?   @map("passport_issued_by")
+  /// Код подразделения
+  passportDepartmentCode String?   @map("passport_department_code")
+
+  // Контактные данные
+
+  /// Email
+  email   String? @email
+  /// Телефон
+  phone   String?
+  /// Сайт
+  website String? @url
+
+  /// Юридический адрес
+  legalAddress  String? @map("legal_address")
+  /// Почтовый адрес
+  postalAddress String? @map("postal_address")
+  /// Фактический адрес
+  actualAddress String? @map("actual_address")
+
+  /// Заметки
+  notes String?
+
+  /// Связь с контактами
+  contacts ContactOnCounterparty[]
+
+  /// Субподряд (справочные работы и проектные работы)
+  works        SubcontractorOnWork[]
+  projectWorks SubcontractorOnProjectWork[]
+  workActs WorkAct[]
+
+  /// Поставщик
+  resources        SupplierOnResource[]
+  projectResources ProjectResource[]
+  supplyOrders   SupplyOrder[]
+
+  /// Клиент
+  architecturalProjects ArchitecturalProject[]
+  projects              Project[]
+
+  /// Транзакции, связанные с контрагентом
+  transactions Transaction[]
+
+  planPayments PlanPayment[]
+
+  @@map("counterparties")
+
+  @@allow('all', true)
+}
+
+/// Промежуточная модель «Контакт - Контрагент»
+model ContactOnCounterparty {
+  /// Связь с контрагентом
+  counterparty   Counterparty @relation(fields: [counterpartyId], references: [id], onDelete: Cascade)
+  counterpartyId Int @map("counterparty_id")
+
+  /// Связь с контактом
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int @map("contact_id")
+
+  /// Комментарий
+  comment String?
+
+  @@id([counterpartyId, contactId])
+  @@map("contacts_on_counterparties")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// AUDIT TRAIL MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// История аудита (кто, что сделал, когда)
+model AuditTrail {
+  /// Уникальный идентификатор
+  id Int @id @default(autoincrement())
+
+  /// Действие (строка)
+  action String
+
+  /// [AuditTrailChange]
+  changes Json[] // Массив изменений (JSON)
+
+  /// Сущность
+  entity AuditableEntity
+
+  /// Связь с проектом
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// Связь с задачей
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  /// Связь с арх. проектом
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+  /// Пользователь, совершивший действие
+  performer   User @relation(fields: [performerId], references: [id], onDelete: Restrict)
+  performerId Int  @map("performer_id")
+
+  /// Дата события
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("audit_trails")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// COMPANY LEGAL ENTITIES MODULE
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Юридические лица компании
+model CompanyLegalEntity extends Base {
+  /// Название юр. лица (уникальное)
+  title       String  @unique @trim
+  /// Описание
+  description String?
+
+  /// Полное название
+  fullName  String? @map("full_name")
+  /// Краткое название
+  shortName String? @map("short_name")
+
+  /// ИНН (уникальный)
+  inn String  @unique
+  /// КПП
+  kpp String?
+
+  /// Email
+  email   String? @email
+  /// Телефон
+  phone   String?
+  /// Сайт
+  website String? @url
+
+  /// Юридический адрес
+  legalAddress  String? @map("legal_address")
+  /// Почтовый адрес
+  postalAddress String? @map("postal_address")
+  /// Фактический адрес
+  actualAddress String? @map("actual_address")
+
+  /// ФИО директора
+  directorName       String? @map("director_name")
+  directorSurname    String? @map("director_surname")
+  directorPatronymic String? @map("director_patronymic")
+
+  projects Project[]
+  architecturalProjects ArchitecturalProject[]
+
+  @@map("company_legal_entities")
+
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// Messenger
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+enum PeerType {
+  Self @map("self")
+  Direct @map("direct")
+  Group @map("group")
+
+  @@map("peer_type")
+}
+
+model Peer extends Base, Archivable {
+  type PeerType
+
+  title String
+
+  messages     Message[]
+  participants PeerParticipant[]
+
+  @@map("peers")
+  @@allow('all', true)
+}
+
+model PeerParticipant extends Archivable {
+  peer   Peer @relation(fields: [peerId], references: [id], onDelete: Cascade)
+  peerId Int @map("peer_id")
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int @map("user_id")
+
+  isPinned Boolean @default(false) @map("is_pinned")
+
+  lastReadAt DateTime @default(now()) @map("last_read_at")
+
+  @@id([peerId, userId])
+  @@map("peer_participants")
+  @@allow('all', true)
+}
+
+model Message extends Base {
+  peer   Peer @relation(fields: [peerId], references: [id], onDelete: Cascade)
+  peerId Int @map("peer_id")
+
+  text      String
+
+  sender    User     @relation(fields: [senderId], references: [id])
+  senderId  Int @map("sender_id")
+
+  replyTo    Message? @relation("ReplyTo", fields: [replyToId], references: [id], onDelete: SetNull)
+  replyToId  Int? @map("reply_to_id")
+
+  replies    Message[] @relation("ReplyTo")
+
+  attachments Attachment[]
+
+  @@map("messages")
+  @@allow('all', true)
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+/// SETTINGS
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+/// Шаблоны документов
+model ConfigurationDocumentTemplate extends Base, Archivable {
+  /// Название файла
+  title String @trim
+
+  /// Раздел документов
+  scope DocumentTemplateScope
+
+  /// Файл шаблона
+  file   File @relation(fields: [fileId], references: [id])
+  fileId Int @unique @map("file_id")
+
+  @@map("configuration_document_templates")
+
+  @@allow('all', true)
+}
+
+/// Ключ конфигурации
+enum ConfigurationKey {
+  /// Заголовок портала
+  PortalTitle @map("portal_title")
+
+  @@map("configuration_key")
+}
+
+/// Таблица настроек
+model Setting {
+  /// Ключ конфигурации (PK)
+  key   ConfigurationKey @id
+  /// Значение
+  value String
+
+  @@map("settings")
+
+  @@allow('all', true)
+}
+
+/// Таблица сервисов
+model Service extends Base {
+  // Название
+  title String
+  // Тип
+  type ServiceType
+  payload Json
+  // Секрет
+  secret String
+  // Время жизни в минутах
+  ttl Int
+
+  @@map("services")
+
+  @@allow('all', true)
+}

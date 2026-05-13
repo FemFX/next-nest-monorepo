@@ -1,0 +1,2199 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table users {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  avatar storage_objects [note: 'Аватар (объект из S3)']
+  avatarId String
+  role Role [not null, note: 'Роль пользователя в системе']
+  displayName String [not null, note: 'Отображаемое имя']
+  email String [unique, not null, note: 'Адрес электронной почты (уникальный)']
+  emailVerified Boolean [not null, default: false]
+  phone String [unique, note: 'Номер телефона (уникальный, необязательный)']
+  telegramChatId String [unique, note: 'Идентификатор чата в Telegram']
+  telegramToken String [unique, note: 'Токен для авторизации в Telegram']
+  telegramTokenExpiresAt DateTime [note: 'Время истечения токена Telegram']
+  password String [note: 'Пароль (хранится в виде хеша)']
+  contact contacts [note: 'Связь с моделью Contact']
+  contactId Int [unique]
+  sessions sessions [not null, note: 'Сессии пользователя']
+  oAuthAccounts oauth_accounts [not null, note: 'Учетные записи OAuth']
+  notifications notifications [not null, note: 'Уведомления']
+  projects project_members [not null, note: 'Участие в проектах']
+  architecturalProjects architectural_project_members [not null, note: 'Участие в арх. проектах']
+  tasks task_members [not null, note: 'Участие в задачах']
+  messages messages [not null]
+  peers peer_participants [not null]
+  performedAuditTrail audit_trails [not null, note: 'Связь с историей аудита, где пользователь что-то выполнял']
+  ownedFolders folders [not null, note: 'Папки, созданные пользователем']
+  ownedFiles files [not null, note: 'Файлы, созданные пользователем']
+  ownedFileVersions file_versions [not null, note: 'Версии файлов, созданные пользователем']
+  ownedComments comments [not null, note: 'Комментарии, созданные пользователем']
+  ownedAttachments attachments [not null, note: 'Вложения, созданные пользователем']
+  ownedProjectReports project_reports [not null, note: 'Отчеты по проектам, созданные пользователем']
+  ownedProjectAgreements project_agreements [not null, note: 'Доп. соглашения, созданные пользователем']
+  ownedTasks tasks [not null, note: 'Задачи, созданные пользователем']
+  ownedTaskChecklists task_checklists [not null, note: 'Контрольные списки для задач, созданные пользователем']
+  ownedContacts contacts [not null, note: 'Контакты, созданные пользователем']
+  ownedProjectStages project_stages [not null]
+  ownedProjectWorks project_works [not null]
+  ownedProjectResources project_resources [not null]
+  ownedSupplyOrders supply_orders [not null]
+  ownedSupplyRequests supply_requests [not null]
+  ownedWorkActs work_acts [not null]
+  ownedPlanPayments plan_payments [not null]
+  ownedTransaction transactions [not null]
+  financialAccounts financial_accounts [not null]
+  isBanned Boolean [not null, default: false, note: 'Флаг заблокированного пользователя']
+  isRestricted Boolean [not null, default: false, note: 'Флаг временно-ограниченного пользователя']
+  lastSignInAt DateTime [note: 'Последняя авторизация']
+  passwordChangedAt DateTime [note: 'Дата изменения пароля']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+USERS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Модель пользователя системы'
+}
+
+Table notifications {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  id Int [pk, increment, note: 'Уникальный идентификатор уведомления']
+  key String [not null, note: 'Ключ-идентификатор типа уведомления']
+  title String [not null, note: 'Заголовок уведомления']
+  content String [not null, note: 'Текст уведомления']
+  user users [not null, note: 'Связь с пользователем']
+  userId Int [not null]
+  date DateTime [default: `now()`, not null, note: 'Дата отправки уведомления']
+  task tasks [note: 'Связь с задачей (если привязано)']
+  taskId Int
+  project projects [note: 'Связь с проектом (если привязано)']
+  projectId Int
+  isRead Boolean [not null, default: false, note: 'Флаг прочитанного уведомления']
+
+  Note: 'Модель уведомлений для пользователя'
+}
+
+Table sessions {
+  id String [pk, note: 'Уникальный идентификатор сессии (строка)']
+  expiresAt DateTime [not null, note: 'Дата и время окончания сессии']
+  ip String [note: 'IP-адрес пользователя']
+  country String [note: 'Страна пользователя']
+  city String [note: 'Город пользователя']
+  platform PlatformType [not null, note: 'Платформа, с которой зашел пользователь']
+  userAgent String [note: 'User-Agent (строка)']
+  userAgentDetails Json [note: '[UserAgentDetails]']
+  user users [not null, note: 'Связь с пользователем']
+  userId Int [not null]
+  lastActivityAt DateTime [default: `now()`, not null, note: 'Время последней активности']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+AUTH MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Сессия пользователя в системе'
+}
+
+Table oauth_accounts {
+  providerId OAuthProvider [not null, note: 'Провайдер OAuth (композитный ключ)']
+  providerUserId String [not null, note: 'ID пользователя в стороннем провайдере']
+  payload Json [not null, default: '{}', note: '[OAuthAccountPayload]']
+  user users [not null, note: 'Связь с пользователем']
+  userId Int [not null]
+
+  indexes {
+    (providerId, providerUserId) [pk]
+  }
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+OAUTH MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Учетная запись пользователя в OAuth-сервисе'
+}
+
+Table folders {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название папки']
+  description String [note: 'Описание папки']
+  parent folders [note: 'Родительская папка']
+  parentId Int
+  folders folders [not null, note: 'Дочерние папки']
+  files files [not null, note: 'Файлы в этой папке']
+  systemType SystemFolderType [unique, note: 'Тип системной папки (уникален, может быть только 1 папка указанного типа в системе)']
+  project projects [note: 'Связь с проектом (если это папка проекта)']
+  projectMediaFiles projects [note: 'Связь с проектом для медиа-файлов (если это папка медиа-файлов проекта)']
+  projectDocuments projects [note: 'Связь с проектом для документов (если это папка документов проекта)']
+  projectArchitecturalDocuments projects [note: 'Доп. системная папка для проектной документации (если это папка проектной документации строительного проекта)']
+  architecturalProject architectural_projects [note: 'Архитектурный проект (если это папка архитектурного проекта)']
+  allowedFileTypes String[] [not null, note: 'Типы файлов, разрешенные к загрузке']
+  canCreateFolders Boolean [not null, default: true, note: 'Разрешение на создание вложенных папок']
+  canCreateFiles Boolean [not null, default: true, note: 'Разрешение на создание файлов']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+STORAGE MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Папка на диске'
+}
+
+Table files {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название файла']
+  description String [note: 'Описание файла']
+  folder folders [note: 'Связь с папкой, в которой лежит файл']
+  folderId Int
+  object storage_objects [not null, note: 'Id объекта в S3 (связка с физическим файлом)']
+  objectId String [not null]
+  versions file_versions [not null, note: 'Предыдущие версии']
+  contractTemplate projects [note: 'Шаблон договора (если этот файл — шаблон договора подряда проекта)']
+  contractTemplateId Int [unique]
+  contractScan projects [note: 'Скан договора (если этот файл — скан договора подряда проекта)']
+  contractScanId Int [unique]
+  architecturalContractTemplate architectural_projects [note: 'Шаблон договора (если этот файл — шаблон договора на услуги проектирования для арх проекта)']
+  architecturalContractTemplateId Int [unique]
+  architecturalContractScan architectural_projects [note: 'Скан договора (если этот файл — скан договора на услуги проектирования для арх проекта)']
+  architecturalContractScanId Int [unique]
+  agreementTemplate project_agreements [note: 'Шаблон доп. соглашения (если этот файл — шаблон доп. соглашения к договору подряда проекта)']
+  agreementTemplateId Int [unique]
+  agreementScan project_agreements [note: 'Скан доп. соглашения (если этот файл — скан доп. соглашения к договору подряда проекта)']
+  agreementScanId Int [unique]
+  projectArchitecturalDocumentation project_architectural_documentation_files [note: 'Связь с проектной документацией проекта (если файл - файл проектной документации строительного проекта)']
+  configurationDocumentTemplate configuration_document_templates [note: 'Шаблон документа (если этот файл — шаблон)']
+  projectMediaFile project_media_files [note: 'Медиа-файл проекта (если этот файл — медиафайл проекта)']
+
+  Note: 'Файл на диске'
+}
+
+Table file_versions {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название предыдущей версии файла']
+  description String [note: 'Описание предыдущей версии файла']
+  file files [not null, note: 'Связь с актуальным файлом']
+  fileId Int [not null]
+  object storage_objects [not null, note: 'Объект в S3 (физический файл)']
+  objectId String [not null]
+
+  Note: 'Версия файла'
+}
+
+Table storage_objects {
+  id String [pk, note: 'Уникальный идентификатор']
+  hash String [unique, not null, note: 'Хеш SHA-256 (уникальный, 64 символа)']
+  size BigInt [not null, note: 'Размер файла']
+  extension String [not null, note: 'Расширение файла']
+  originalFilename String [not null, note: 'Исходное название']
+  mimeType String [not null, note: 'MIME-тип']
+  hasThumbnail Boolean [not null, default: false, note: 'Флаг наличия миниатюры']
+  metadata storage_objects_metadata [note: 'Метаданные файла']
+  files files [not null, note: 'Связь с файлами']
+  filesVersions file_versions [not null, note: 'Связь с версиями файлов']
+  attachments attachments [not null, note: 'Связь с вложениями']
+  userAvatars users [not null, note: 'Связь с аватарами пользователей']
+  taskCovers tasks [not null, note: 'Связь с обложками задач']
+  projectCovers projects [not null, note: 'Связь с обложками проектов']
+  architecturalProjectCovers architectural_projects [not null, note: 'Связь с обложками архитектурных проектов']
+  uploadedAt DateTime [default: `now()`, not null, note: 'Дата загрузки']
+
+  Note: 'Объект в S3 (физический файл)'
+}
+
+Table storage_objects_metadata {
+  storageObject storage_objects [not null, note: 'Объект в S3']
+  storageObjectId String [pk]
+  image Json [note: '[StorageObjectImageMetadata]']
+  video Json [note: '[StorageObjectVideoMetadata]']
+  metadata Json [note: 'Прочие метаданные']
+
+  Note: 'Метаданные файла в хранилище'
+}
+
+Table attachments {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название вложения']
+  object storage_objects [not null, note: 'Объект в S3 (физический файл)']
+  objectId String [not null]
+  entity AttachmentableEntity [not null, note: 'Тип сущности, к которой прикреплено вложение']
+  task tasks [note: 'Связь с задачей']
+  taskId Int
+  comment comments [note: 'Связь с комментарием']
+  commentId Int
+  contact contacts [note: 'Связь с контактом']
+  contactId Int
+  transaction transactions [note: 'Связь с транзакцией']
+  transactionId Int
+  planPayment plan_payments [note: 'Связь с этапом оплаты']
+  planPaymentId Int
+  projectReport project_reports [note: 'Связь с отчетом по проекту']
+  projectReportId Int
+  supplyOrder supply_orders [note: 'Связь с заказом ресурсов']
+  supplyOrderId Int
+  supplyRequest supply_requests [note: 'Связь с заявкой']
+  supplyRequestId Int
+  projectIssue project_issues [note: 'Связь с проблемой по проекту']
+  projectIssueId Int
+  workAct work_acts
+  workActId Int
+  message messages
+  messageId Int
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+ATTACHMENTS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Вложение (произвольный файл, связанный с сущностью)'
+}
+
+Table comments {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  isPinned Boolean [not null, default: false, note: 'Флаг закрепленного комментария']
+  text String [note: 'Текст комментария']
+  parent comments [note: 'Родительский комментарий']
+  parentId Int
+  comments comments [not null, note: 'Дочерние комментарии']
+  attachments attachments [not null, note: 'Вложения к комментарию']
+  entity CommentableEntity [not null, note: 'Сущность, к которой прикреплен комментарий']
+  task tasks [note: 'Связь с задачей']
+  taskId Int
+  project projects [note: 'Связь с проектом']
+  projectId Int
+  architecturalProject architectural_projects [note: 'Связь с архитектурным проектом']
+  architecturalProjectId Int
+  contact contacts [note: 'Связь с контактом']
+  contactId Int
+  workAct work_acts
+  workActId Int
+  supplyOrder supply_orders [note: 'Связь с заказом']
+  supplyOrderId Int
+  supplyRequest supply_requests [note: 'Связь с заявкой']
+  supplyRequestId Int
+  planPayment plan_payments [note: 'Связь с плановым платежем']
+  planPaymentId Int
+  projectIssue project_issues [note: 'Связь с проблемой']
+  projectIssueId Int
+  projectReport project_reports [note: 'Связь с проблемой']
+  projectReportId Int
+  transaction transactions [note: 'Связь с транзакцией']
+  transactionId Int
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+COMMENTS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Модель комментария'
+}
+
+Table architectural_projects {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  cover storage_objects [note: 'Обложка (объект в S3)']
+  coverId String
+  priority Priority [not null, default: 'Normal', note: 'Приоритет']
+  status ArchitecturalProjectStatus [not null, default: 'Draft', note: 'Статус архитектурного проекта']
+  title String [unique, not null, note: 'Заголовок']
+  description String [note: 'Описание']
+  notes String [note: 'Заметки']
+  deadline DateTime [note: 'Дедлайн']
+  constructionProjects architectural_projects_on_construction_projects [not null, note: 'Связь со строительными проектами']
+  requirements String [not null, default: '', note: 'Требования заказчика']
+  specification String [not null, default: '', note: 'Итоговые характеристики']
+  auditTrails audit_trails [not null, note: 'История изменения']
+  tasks tasks_on_entities [not null, note: 'Задачи']
+  planPayments plan_payments [not null, note: 'Плановые платежи']
+  paymentStages payment_stages [not null, note: 'Этапы платежей']
+  comments comments [not null, note: 'Комментарии']
+  cashFlows cash_flows [not null, note: 'Связь с CashFlow']
+  folder folders [not null, note: 'Папка на диске']
+  folderId Int [unique, not null]
+  client counterparties [note: 'Клиент (контрагент)']
+  clientId Int
+  labels project_labels_on_architectural_projects [not null]
+  members architectural_project_members [not null]
+  contractNumber String [unique, note: 'Номер договора']
+  contractSignedDate DateTime [note: 'Дата подписания договора']
+  contractAmount Decimal [not null, default: 0, note: 'Сумма договора']
+  contractDuration Int [not null, default: 0, note: 'Срок выполнения по договору (в днях)']
+  contractPlanPayments plan_payments [not null]
+  contractTemplate files [note: 'Шаблон договора (файл)']
+  contractScan files [note: 'Скан договора (файл)']
+  isContractSigned Boolean [not null, default: false]
+  company company_legal_entities [note: 'Компания на которую заключен договор']
+  companyId Int
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+ARCHITECTURAL PROJECTS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Архитектурный проект'
+}
+
+Table architectural_project_members {
+  architecturalProject architectural_projects [not null, note: 'Связь с проектом']
+  architecturalProjectId Int [not null]
+  user users [not null, note: 'Связь с пользователем']
+  userId Int [not null]
+  assignedAt DateTime [default: `now()`, not null, note: 'Дата назначения']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+
+  indexes {
+    (userId, architecturalProjectId) [pk]
+  }
+}
+
+Table architectural_projects_on_construction_projects {
+  constructionProject projects [not null]
+  constructionProjectId Int [not null]
+  architecturalProject architectural_projects [not null]
+  architecturalProjectId Int [not null]
+
+  indexes {
+    (constructionProjectId, architecturalProjectId) [pk]
+  }
+}
+
+Table project_labels {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [unique, not null, note: 'Название метки']
+  color String [not null, note: 'Цвет метки']
+  projects project_labels_on_projects [not null, note: 'Связь с проектами']
+  architecturalProjects project_labels_on_architectural_projects [not null]
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+PROJECTS COMMON MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////'
+}
+
+Table project_labels_on_projects {
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  label project_labels [not null, note: 'Связь с меткой']
+  labelId Int [not null]
+
+  indexes {
+    (projectId, labelId) [pk]
+  }
+}
+
+Table project_labels_on_architectural_projects {
+  project architectural_projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  label project_labels [not null, note: 'Связь с меткой']
+  labelId Int [not null]
+
+  indexes {
+    (projectId, labelId) [pk]
+  }
+}
+
+Table projects {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  cover storage_objects [note: 'Обложка (объект в S3)']
+  coverId String
+  priority Priority [not null, default: 'Normal', note: 'Приоритет']
+  status ProjectStatus [not null, default: 'Draft', note: 'Статус']
+  title String [unique, not null, note: 'Название проекта']
+  description String [note: 'Описание проекта']
+  notes String [note: 'Заметки']
+  deadline DateTime [note: 'Крайний срок проекта']
+  architecturalProjects architectural_projects_on_construction_projects [not null, note: 'Архитектурные проекты, связанные с этим проектом']
+  stages project_stages [not null, note: 'Этапы строительства проекта']
+  tasks tasks_on_entities [not null, note: 'Задачи проекта']
+  members project_members [not null, note: 'Участники проекта']
+  contacts project_contacts [not null, note: 'Контакты, связанные с проектом']
+  auditTrails audit_trails [not null, note: 'История изменений']
+  comments comments [not null, note: 'Комментарии']
+  orders supply_orders [not null, note: 'Заказы снабжения']
+  supplyRequests supply_requests [not null, note: 'Запросы на снабжение']
+  workActs work_acts [not null, note: 'Акты работ']
+  reports project_reports [not null, note: 'Отчеты по проекту']
+  cashFlows cash_flows [not null, note: 'Связь с CashFlow']
+  latitude Float [not null, default: 55.7558, note: 'Геопозиция']
+  longitude Float [not null, default: 37.6173]
+  address String [not null, default: '', note: 'Адрес строительного объекта']
+  cadastralNumber String [not null, default: '', note: 'Кадастровый номер участка']
+  distanceFromMKAD Float [not null, default: 0, note: 'Расстояние от МКАД']
+  planPayments plan_payments [not null]
+  contractNumber String [unique, note: 'Номер договора']
+  contractSignedDate DateTime [note: 'Дата подписания договора']
+  contractAmount Decimal [not null, default: 0, note: 'Сумма договора']
+  contractDuration Int [not null, default: 0, note: 'Срок выполнения по договору (в днях)']
+  isContractSigned Boolean [not null, default: false]
+  contractTemplate files [note: 'Шаблон договора (файл)']
+  contractScan files [note: 'Скан договора (файл)']
+  contractPlanPayments plan_payments [not null, note: 'Плановые платежи по договору']
+  paymentStages payment_stages [not null, note: 'Этапы платежей']
+  agreements project_agreements [not null, note: 'Дополнительные соглашения к договору']
+  projectArchitecturalDocumentationFiles project_architectural_documentation_files [not null, note: 'Файлы проектной документации']
+  specificationLines projects_specification_lines [not null, note: 'Техническое задание']
+  specificationSections projects_specification_sections [not null]
+  folder folders [not null, note: 'Папка проекта на диске']
+  folderId Int [unique, not null]
+  documentsFolder folders [not null, note: 'Папка для документов проекта']
+  documentsFolderId Int [unique, not null]
+  mediaFilesFolder folders [not null, note: 'Папка для медиа-файлов проекта']
+  mediaFilesFolderId Int [unique, not null]
+  architecturalDocumentsFolder folders [not null, note: 'Папка для проектной документации строительного проекта']
+  architecturalDocumentsFolderId Int [unique, not null]
+  labels project_labels_on_projects [not null]
+  client counterparties [note: 'Клиент (контрагент)']
+  clientId Int
+  company company_legal_entities [note: 'Компания на которую заключен договор']
+  companyId Int
+  notifications notifications [not null]
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+PROJECTS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Строительный проект'
+}
+
+Table project_media_files {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  file files [not null, note: 'Связь с файлом']
+  fileId Int [unique, not null]
+  stage project_stages [note: 'Связь со этап проекта']
+  stageId Int
+  work project_works [note: 'Связь с работой проекта']
+  workId Int
+  report project_reports [note: 'Связь с отчетом проекта']
+  reportId Int
+
+  Note: 'Промежуточная модель для медиа-файлов проекта'
+}
+
+Table projects_specification_lines {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  value String [not null, note: 'Значение строки']
+  projectAgreementChanges project_agreements_on_specification_lines [not null, note: 'Изменения в рамках доп. соглашений']
+
+  Note: 'Строка технической спецификации проекта'
+}
+
+Table projects_specification_sections {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  value String [not null, note: 'Значение строки']
+
+  Note: 'Секция технической спецификации проекта'
+}
+
+Table project_agreements_on_specification_lines {
+  action ProjectAgreementOnSpecificationLineAction [not null, note: 'Действие над строкой (Added/Changed)']
+  value String [not null, note: 'Новое значение']
+  line projects_specification_lines [not null, note: 'Связь с исходной строкой']
+  lineId Int [not null]
+  agreement project_agreements [not null, note: 'Связь с доп. соглашением']
+  agreementId Int [not null]
+  createdAt DateTime [default: `now()`, not null, note: 'Дата внесения изменений']
+
+  indexes {
+    (lineId, agreementId) [pk]
+  }
+
+  Note: 'Модель для связи тех. спецификации и доп. соглашений'
+}
+
+Table project_architectural_documentation_files {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название документа']
+  needBeforeStart Boolean [not null, default: false, note: 'Флаг необходимости данного вида документации перед началом проекта']
+  project projects [not null, note: 'Связь с строительным проектом']
+  projectId Int [not null]
+  file files
+  fileId Int [unique]
+
+  indexes {
+    (title, projectId) [unique]
+  }
+
+  Note: 'Файл проектной документации строительного проекта'
+}
+
+Table project_reports {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  title String [not null, note: 'Заголовок отчета']
+  content String [note: 'Текст отчета']
+  from DateTime [not null]
+  to DateTime [not null]
+  projectStage project_stages [note: 'Ссылка на этап проекта']
+  projectStageId Int
+  projectWork project_works [note: 'Ссылка на конкретную работу']
+  projectWorkId Int
+  mediaFiles project_media_files [not null, note: 'Медиа-файлы, связанные с отчетом']
+  attachments attachments [not null, note: 'Вложения по отчету']
+  comments comments [not null]
+  tasks tasks_on_entities [not null, note: 'Задачи']
+
+  Note: 'Отчет по проекту'
+}
+
+Table project_members {
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  user users [not null, note: 'Связь с пользователем']
+  userId Int [not null]
+  assignedAt DateTime [default: `now()`, not null, note: 'Дата назначения']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+
+  indexes {
+    (userId, projectId) [pk]
+  }
+
+  Note: 'Участник проекта'
+}
+
+Table project_contacts {
+  comment String [note: 'Комментарий к контакту в рамках проекта']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  contact contacts [not null, note: 'Связь с контактом']
+  contactId Int [not null]
+  assignedAt DateTime [default: `now()`, not null, note: 'Дата назначения']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+
+  indexes {
+    (contactId, projectId) [pk]
+  }
+
+  Note: 'Связь контакта с проектом'
+}
+
+Table project_agreements {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  number String [not null, note: 'Номер соглашения']
+  title String [not null, note: 'Заголовок']
+  documentText String [not null, note: 'Текст документа']
+  durationChange Int [not null, default: 0, note: 'Изменение длительности договора']
+  amountChange Decimal [not null, default: 0, note: 'Изменение суммы договора']
+  signedDate DateTime [note: 'Дата подписания доп. соглашения']
+  isSigned Boolean [not null, default: false]
+  specificationLines project_agreements_on_specification_lines [not null, note: 'Строки тех. спецификации, затронутые соглашением']
+  planPayments plan_payments [not null, note: 'Плановые платежи по доп соглашению']
+  template files [note: 'Файл-шаблон доп. соглашения']
+  scan files [note: 'Файл-скан подписанного доп. соглашения']
+
+  indexes {
+    (projectId, number) [unique]
+  }
+
+  Note: 'Дополнительное соглашение к проекту'
+}
+
+Table project_stages {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  description String [note: 'Описание']
+  isOverhead Boolean [not null, default: false, note: 'Флаг этапа сверх плана']
+  isCanceled Boolean [not null, default: false]
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  stage stages [not null, note: 'Связь со справочным этапом']
+  stageId Int [not null]
+  works project_works [not null, note: 'Работы в рамках этапа']
+  reports project_reports [not null, note: 'Отчеты']
+  mediaFiles project_media_files [not null, note: 'Медиа-файлы']
+  checklistItems project_stage_checklist_items [not null, note: 'Пункты чек-листа']
+  cashFlows cash_flows [not null, note: 'ДДС']
+  paymentStages payment_on_project_stages [not null, note: 'Связь с этапами оплаты']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+PROJECT ESTIMATE & GPR
+////////////////////////////////////////////////////////////////////////////////////////////////
+Этап проекта'
+}
+
+Table project_stage_checklist_items {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Заголовок пункта']
+  isChecked Boolean [not null, default: false, note: 'Флаг выполнения']
+  stage project_stages [not null, note: 'Связь с этапом проекта']
+  stageId Int [not null]
+  checkedAt DateTime [note: 'Дата выполнения пункта контрольного списка']
+
+  Note: 'Пункт контрольного списка этапа проекта'
+}
+
+Table project_works {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  status ProjectWorkStatus [not null, default: 'Open', note: 'Статус']
+  isOverhead Boolean [not null, default: false, note: 'Флаг работы сверх плана']
+  isCanceled Boolean [not null, default: false]
+  stage project_stages [not null, note: 'Связь с этапом проекта']
+  stageId Int [not null]
+  comment String [note: 'Комментарий']
+  planVolume Decimal [not null, default: 0, note: 'Плановый объем']
+  actualVolume Decimal [not null, default: 0, note: 'Фактический объем']
+  planUnitPrice Decimal [not null, default: 0, note: 'Плановая цена за единицу']
+  actualUnitPrice Decimal [not null, default: 0, note: 'Фактическая цена за единицу']
+  actualPrice Decimal [not null, default: 0, note: 'Фактическая цена']
+  planWorkPrice Decimal [not null, default: 0, note: 'Стоимость работ(план)']
+  planMaterialPrice Decimal [not null, default: 0, note: 'Стоимость материалов(план)']
+  planOtherExpenses Decimal [not null, default: 0, note: 'Прочие расходы(план)']
+  actualWorkPrice Decimal [not null, default: 0, note: 'Стоимость работ(факт)']
+  actualMaterialPrice Decimal [not null, default: 0, note: 'Стоимость материалов(факт)']
+  actualOtherExpenses Decimal [not null, default: 0, note: 'Прочие расходы(факт)']
+  unitMeasure unit_measures [not null, note: 'Единица измерения']
+  unitMeasureId Int [not null]
+  startedAt DateTime [not null, note: 'Запланированная дата начала']
+  factStartedAt DateTime [note: 'Фактическая дата начала']
+  completedAt DateTime [not null, note: 'Запланированная дата завершения']
+  factCompletedAt DateTime [note: 'Фактическая дата завершения']
+  work works [not null, note: 'Связь со справочной работой']
+  workId Int [not null]
+  dependsOn project_work_dependencies [not null, note: 'Зависимости (работы, от которых зависит)']
+  dependentWorks project_work_dependencies [not null, note: 'Работы, которые зависят от текущей']
+  subcontractors subcontractors_on_project_works [not null, note: 'Субподрядчики']
+  checklistItems project_work_checklist_items [not null, note: 'Пункты контрольного списка']
+  resources project_resources [not null, note: 'Ресурсы']
+  mediaFiles project_media_files [not null, note: 'Медиа-файлы']
+  reports project_reports [not null, note: 'Отчеты проекта']
+  actItems project_work_act_items [not null]
+  issues project_issues [not null]
+
+  Note: 'Работа в проекте'
+}
+
+Table project_work_act_items {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  comment String
+  amount Decimal [not null]
+  workAct work_acts [not null]
+  workActId Int [not null]
+  projectWork project_works [not null]
+  projectWorkId Int [not null]
+}
+
+Table work_acts {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  status WorkActStatus [not null, default: 'Open', note: 'Статус']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  comment String [note: 'Примечание']
+  subcontractor counterparties [note: 'Субподрядчик']
+  subcontractorId Int
+  date DateTime [note: 'Дата']
+  items project_work_act_items [not null, note: 'Позиции актов']
+  planPayments plan_payments [not null, note: 'Плановые платежи']
+  attachments attachments [not null, note: 'Вложения (например, фото работ)']
+  comments comments [not null]
+
+  Note: 'Акты работы'
+}
+
+Table subcontractors_on_project_works {
+  projectWork project_works [not null, note: 'Связь с работой']
+  projectWorkId Int [not null]
+  subcontractor counterparties [not null, note: 'Субподрядчик']
+  subcontractorId Int [not null]
+
+  indexes {
+    (subcontractorId, projectWorkId) [pk]
+  }
+
+  Note: 'Связь работы проекта и субподрядчика'
+}
+
+Table project_issues {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type ProjectIssueType [not null]
+  dueDate DateTime [not null]
+  title String [not null]
+  description String
+  resolvedAt DateTime
+  revealedAt DateTime
+  projectWork project_works [not null, note: 'Связь с работой']
+  projectWorkId Int [not null]
+  attachments attachments [not null]
+  comments comments [not null]
+  tasks tasks_on_entities [not null, note: 'Задачи']
+}
+
+Table project_work_checklist_items {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  work project_works [not null, note: 'Связь с работой']
+  workId Int [not null]
+  title String [not null, note: 'Название пункта']
+  isChecked Boolean [not null, default: false, note: 'Флаг выполнения']
+  checkedAt DateTime [note: 'Дата выполнения пункта контрольного списка']
+
+  Note: 'Пункты контрольного работы проекта'
+}
+
+Table project_work_dependencies {
+  dependentWork project_works [not null, note: 'Работа, которая зависит']
+  dependentWorkId Int [not null]
+  dependsOnWork project_works [not null, note: 'Работа, от которой зависит']
+  dependsOnWorkId Int [not null]
+
+  indexes {
+    (dependentWorkId, dependsOnWorkId) [pk]
+  }
+
+  Note: 'Зависимость одной работы проекта от другой'
+}
+
+Table project_resources {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  isOverhead Boolean [not null, default: false, note: 'Флаг ресурса сверх плана']
+  isCanceled Boolean [not null, default: false]
+  work project_works [not null, note: 'Работа проекта']
+  workId Int [not null]
+  comment String [note: 'Примечание']
+  planVolume Decimal [not null, default: 0, note: 'Плановый объем']
+  actualVolume Decimal [not null, default: 0, note: 'Фактический объем']
+  orderedVolume Decimal [not null, default: 0, note: 'Заказанный объем']
+  planUnitPrice Decimal [not null, default: 0, note: 'Плановая цена за единицу']
+  actualUnitPrice Decimal [not null, default: 0, note: 'Фактическая цена за единицу']
+  actualPrice Decimal [not null, default: 0, note: 'Фактическая цена ']
+  unitMeasure unit_measures [not null, note: 'Единица измерения']
+  unitMeasureId Int [not null]
+  resource resources [not null, note: 'Справочный ресурс']
+  resourceId Int [not null]
+  supplier counterparties [note: 'Поставщик (контрагент)']
+  supplierId Int
+  orderItems supply_order_items [not null, note: 'Позиции заказов']
+
+  Note: 'Ресурс в рамках работы проекта'
+}
+
+Table supply_order_items {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  comment String [note: 'Комментарий']
+  volume Decimal [not null, note: 'Заказываемый объем']
+  unitPrice Decimal [not null, note: 'Стоимость единицы, за которую заказываем']
+  supplyOrder supply_orders [not null, note: 'Связь с заказом']
+  supplyOrderId Int [not null]
+  projectResource project_resources [not null, note: 'Связь с ресурсом проекта']
+  projectResourceId Int [not null]
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+SUPPLY MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Строка (позиция) в заказе ресурсов'
+}
+
+Table supply_orders {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  status SupplyOrderStatus [not null, default: 'InProgress', note: 'Статус заказа']
+  title String [not null]
+  comment String [note: 'Примечание']
+  supplier counterparties [note: 'Поставщик']
+  supplierId Int
+  deliveryDate DateTime [note: 'Дата доставки']
+  productionStartDate DateTime [note: 'Дата начала производства']
+  productionEndDate DateTime [note: 'Дата окончания производства']
+  items supply_order_items [not null, note: 'Позиции заказа']
+  attachments attachments [not null, note: 'Вложения (например, фото приемки)']
+  comments comments [not null, note: 'Комментарии']
+  planPayments plan_payments [not null, note: 'Плановые платежи']
+
+  Note: 'Заказ на снабжение'
+}
+
+Table supply_requests {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  content String [not null]
+  deadline DateTime
+  deliveryDate DateTime
+  acceptedAt DateTime
+  status SupplyRequestStatus [not null, default: 'New']
+  project projects [not null, note: 'Связь с проектом']
+  projectId Int [not null]
+  attachments attachments [not null]
+  comments comments [not null]
+
+  Note: 'Запрос на снабжение'
+}
+
+Table financial_articles {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type TransactionType [not null, note: 'Тип (Income/Outcome/Transfer)']
+  kind TransactionKind [not null, note: 'Вид деятельности']
+  category TransactionCategory [not null, note: 'Категория']
+  title String [unique, not null, note: 'Название статьи']
+  description String [note: 'Описание']
+  cashFlows cash_flows [not null, note: 'Связь с CashFlow']
+  planPayments plan_payments [not null]
+  parent financial_articles [note: 'Родительская статья']
+  parentId Int
+  subArticles financial_articles [not null, note: 'Дочерние статьи']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+FINANCES MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Статья учета'
+}
+
+Table transactions {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type TransactionType [not null, note: 'Тип (Income/Outcome/Transfer)']
+  date DateTime [not null, note: 'Дата транзакции']
+  comment String [note: 'Комментарий/описание']
+  amount Decimal [not null, note: 'Сумма']
+  cashFlows cash_flows [not null, note: 'Связь с CashFlow']
+  fromAccount financial_accounts [note: 'С какого счета (для расходов/перевода)']
+  fromAccountId Int
+  toAccount financial_accounts [note: 'На какой счет (для доходов/перевода)']
+  toAccountId Int
+  counterparty counterparties [note: 'Контрагент (привязка)']
+  counterpartyId Int
+  attachments attachments [not null, note: 'Вложения к транзакции']
+  comments comments [not null, note: 'Комментарии']
+
+  Note: 'Транзакция'
+}
+
+Table cash_flows {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  transaction transactions [not null, note: 'Связь с транзакцией']
+  transactionId Int [not null]
+  paymentStage payment_stages [note: 'Связь с транзакцией']
+  paymentStageId Int
+  article financial_articles [note: 'Статья учета']
+  articleId Int
+  amount Decimal [not null, note: 'Сумма в рамках транзакции']
+  comment String [not null, default: '', note: 'Примечание']
+  accrualDate DateTime [not null, note: 'Дата начисление']
+  planPayment plan_payments
+  planPaymentId Int
+  projectStage project_stages
+  projectStageId Int
+  project projects
+  projectId Int
+  architecturalProject architectural_projects
+  architecturalProjectId Int
+
+  Note: 'Движение денежных средств (привязка к категории, этапу оплаты и другие)'
+}
+
+Table payment_stages {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название (за что)']
+  amount Decimal [not null, note: 'Сумма']
+  date DateTime [not null, note: 'Дата']
+  cashFlows cash_flows [not null, note: 'Связь с CashFlow']
+  projectStages payment_on_project_stages [not null, note: 'Связь с этапами']
+  project projects [note: 'По проекту']
+  projectId Int
+  architecturalProject architectural_projects [note: 'По архитектурному проекту']
+  architecturalProjectId Int
+
+  Note: 'Этап оплаты'
+}
+
+Table payment_on_project_stages {
+  paymentStage payment_stages [not null, note: 'Связь с этапом оплаты']
+  paymentStageId Int [not null]
+  projectStage project_stages [not null, note: 'Связь с этапом оплаты']
+  projectStageId Int [not null]
+  percent Int [not null]
+
+  indexes {
+    (paymentStageId, projectStageId) [pk]
+  }
+}
+
+Table plan_payments {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type PlanPaymentType [not null, note: 'Тип (Income/Outcome)']
+  amount Decimal [not null, note: 'Сумма']
+  date DateTime [note: 'Планируемая дата платежа']
+  title String [not null, note: 'Название']
+  description String [note: 'Описание']
+  cashFlows cash_flows [not null]
+  account financial_accounts
+  accountId Int
+  counterparty counterparties [note: 'Контрагент']
+  counterpartyId Int
+  article financial_articles
+  articleId Int
+  attachments attachments [not null, note: 'Вложения']
+  comments comments [not null, note: 'Комментарии']
+  project projects [note: 'По проекту']
+  projectId Int
+  architecturalProject architectural_projects [note: 'По архитектурному проекту']
+  architecturalProjectId Int
+  projectContract projects [note: 'По договору подряда']
+  projectContractId Int
+  projectAgreement project_agreements [note: 'По доп. соглашению договора подряда']
+  projectAgreementId Int
+  architecturalProjectContract architectural_projects [note: 'По договору арх проекта']
+  architecturalProjectContractId Int
+  supplyOrder supply_orders [note: 'По заказу']
+  supplyOrderId Int
+  workAct work_acts [note: 'По акту работ']
+  workActId Int
+
+  Note: 'Плановый платеж'
+}
+
+Table financial_accounts {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type FinancialAccountType [not null, note: 'Тип счета']
+  title String [unique, not null, note: 'Название (уникальное)']
+  correspondentAccount String [note: 'Корр. счет (для расчетных)']
+  number String [note: 'Расчетный счет']
+  bankCode String [note: 'БИК']
+  bankName String [note: 'Название банка']
+  initialBalance Decimal [not null, default: 0, note: 'Начальный остаток']
+  outcomeTransactions transactions [not null, note: 'Транзакции, где этот счет - отправитель']
+  incomeTransactions transactions [not null, note: 'Транзакции, где этот счет - получатель']
+  planPayments plan_payments [not null]
+  manager users
+  managerId Int
+
+  Note: 'Финансовый счет'
+}
+
+Table tasks_on_entities {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  task tasks [not null, note: 'Связь с задачей']
+  taskId Int [not null]
+  entity TaskableEntity [not null, note: 'Сущность, к которой привязана задача']
+  contact contacts [note: 'Связь с контактом']
+  contactId Int
+  project projects [note: 'Связь с проектом']
+  projectId Int
+  projectReport project_reports [note: 'Связь с отчетом по проекту']
+  projectReportId Int
+  projectIssue project_issues [note: 'Связь с проблемой']
+  projectIssueId Int
+  architecturalProject architectural_projects [note: 'Связь с архитектурным проектом']
+  architecturalProjectId Int
+
+  indexes {
+    (taskId, projectId) [unique]
+    (taskId, contactId) [unique]
+    (taskId, architecturalProjectId) [unique]
+    (taskId, projectReportId) [unique]
+    (taskId, projectIssueId) [unique]
+  }
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+TASKS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Промежуточная модель «задача на сущности»'
+}
+
+Table tasks {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  status TaskStatus [not null, default: 'Open', note: 'Статус задачи']
+  priority Priority [not null, default: 'Normal', note: 'Приоритет задачи']
+  cover storage_objects [note: 'Обложка задачи (файл в S3)']
+  coverId String
+  title String [not null, note: 'Название задачи']
+  description String [note: 'Описание задачи']
+  dueDate DateTime [note: 'Дедлайн']
+  parent tasks [note: 'Родительская задача (при наличии)']
+  parentId Int
+  rejectReason String [note: 'Причина отклонения']
+  subTasks tasks [not null, note: 'Подзадачи']
+  members task_members [not null, note: 'Участники задачи']
+  checklists task_checklists [not null, note: 'Чек-листы']
+  comments comments [not null, note: 'Комментарии']
+  attachments attachments [not null, note: 'Вложения']
+  entities tasks_on_entities [not null, note: 'Привязка к другим сущностям']
+  auditTrails audit_trails [not null, note: 'История аудита']
+  labels task_labels_on_tasks [not null, note: 'Метки']
+  lifeCycleStatusEvents task_life_cycle_status_events [not null, note: 'События по статусам (логи)']
+  notifications notifications [not null, note: 'Уведомления по задаче']
+
+  Note: 'Модель задачи'
+}
+
+Table task_labels {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [unique, not null, note: 'Название метки']
+  color String [not null, note: 'Цвет метки']
+  tasks task_labels_on_tasks [not null, note: 'Связь с задачами']
+
+  Note: 'Модель метки для задачи'
+}
+
+Table task_labels_on_tasks {
+  task tasks [not null, note: 'Связь с задачей']
+  taskId Int [not null]
+  label task_labels [not null, note: 'Связь с меткой']
+  labelId Int [not null]
+
+  indexes {
+    (taskId, labelId) [pk]
+  }
+
+  Note: 'Промежуточная модель связь метки и задачи'
+}
+
+Table task_life_cycle_status_events {
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  status TaskStatus [not null, note: 'Новый статус']
+  rejectReason String [note: 'Причина отклонения (если статус подразумевает отказ)']
+  task tasks [not null, note: 'Связь с задачей']
+  taskId Int [not null]
+  date DateTime [default: `now()`, not null, note: 'Дата события']
+
+  Note: 'Событие смены статуса задачи'
+}
+
+Table task_members {
+  role TaskMemberRole [not null, note: 'Роль участника в задаче']
+  task tasks [not null, note: 'Связь с задачей']
+  taskId Int [not null]
+  user users [not null, note: 'Связь с пользователем']
+  userId Int [not null]
+  assignedAt DateTime [default: `now()`, not null, note: 'Дата назначения']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+
+  indexes {
+    (taskId, userId) [pk]
+  }
+
+  Note: 'Участник задачи'
+}
+
+Table task_checklists {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название чек-листа']
+  items task_checklist_items [not null, note: 'Пункты чек-листа']
+  task tasks [not null, note: 'Связь с задачей']
+  taskId Int [not null]
+
+  Note: 'Чек-лист внутри задачи'
+}
+
+Table task_checklist_items {
+  order Int [not null, default: 0, note: 'Порядок сортировки']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название пункта']
+  isChecked Boolean [not null, default: false, note: 'Флаг выполнения']
+  checklist task_checklists [not null, note: 'Связь с чек-листом']
+  checklistId Int [not null]
+
+  Note: 'Пункт чек-листа задачи'
+}
+
+Table contacts {
+  owner users [note: 'Владелец записи (пользователь)']
+  ownerId Int
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  types ContactType[] [not null, note: 'Типы контакта']
+  name String [not null, default: '', note: 'Имя']
+  surname String [not null, default: '', note: 'Фамилия']
+  patronymic String [not null, default: '', note: 'Отчество']
+  clarification String [not null, default: '', note: 'Уточнение (произвольное)']
+  gender Gender [not null, default: 'Ambiguous', note: 'Пол']
+  maritalStatus MaritalStatus [not null, default: 'Undisclosed', note: 'Семейное положение']
+  birthday DateTime [note: 'День рождения']
+  email String [unique, note: 'Email (уникальный)']
+  phone String [unique, note: 'Телефон (уникальный)']
+  notes String [note: 'Заметки']
+  socialNetworks contact_social_networks [not null, note: 'Социальные сети']
+  comments comments [not null, note: 'Комментарии к контакту']
+  attachments attachments [not null, note: 'Вложения']
+  tasks tasks_on_entities [not null, note: 'Задачи']
+  counterparties contacts_on_counterparties [not null, note: 'Контрагенты']
+  projects project_contacts [not null, note: 'Проекты']
+  auditTrails audit_trails [not null, note: 'История аудита']
+  user users [note: 'Связь с пользователем (обратная ссылка)']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+CONTACTS MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Модель Контакта'
+}
+
+Table contact_social_networks {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  platform SocialNetwork [not null, note: 'Платформа (VK, Telegram и т.д.)']
+  username String [not null, note: 'Никнейм или ID']
+  contact contacts [not null, note: 'Связь с контактом']
+  contactId Int [not null]
+
+  indexes {
+    (contactId, platform, username) [unique]
+  }
+
+  Note: 'Модель записи соц. сети для контакта'
+}
+
+Table stages {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [unique, not null, note: 'Название этапа']
+  description String [note: 'Описание']
+  works works_on_stages [not null, note: 'Работы']
+  checklistItems String[] [not null, note: 'Пункты контрольного списка']
+  projectStages project_stages [not null, note: 'Связанные этапы в проектах']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+REFERENCES MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Справочный этап'
+}
+
+Table works_on_stages {
+  stage stages [not null, note: 'Связь с этапом']
+  stageId Int [not null]
+  work works [not null, note: 'Связь с работой']
+  workId Int [not null]
+
+  indexes {
+    (stageId, workId) [pk]
+  }
+
+  Note: 'Связь работ и этапов (справочник)'
+}
+
+Table works {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [unique, not null, note: 'Название работы (уникальное)']
+  description String [note: 'Описание']
+  duration Int [not null, default: 1, note: 'Базовая продолжительность (дни)']
+  unitMeasure unit_measures [not null, note: 'Единица измерения']
+  unitMeasureId Int [not null]
+  unitPrice Decimal [not null, default: 0, note: 'Цена за единицу']
+  resources resources_on_works [not null, note: 'Ресурсы']
+  subcontractors subcontractors_on_works [not null, note: 'Субподрядчики']
+  checklistItems String[] [not null, note: 'Пункты контрольного списка']
+  stages works_on_stages [not null, note: 'Связь с справочными этапами']
+  projectWorks project_works [not null, note: 'Связь с работами в проектах']
+
+  Note: 'Справочная работа'
+}
+
+Table subcontractors_on_works {
+  unitPrice Decimal [not null, default: 0, note: 'Цена за единицу']
+  work works [not null, note: 'Справочная работа']
+  workId Int [not null]
+  subcontractor counterparties [not null, note: 'Субподрядчик']
+  subcontractorId Int [not null]
+
+  indexes {
+    (workId, subcontractorId) [pk]
+  }
+
+  Note: 'Связь субподрядчика и справочной работы'
+}
+
+Table resources_on_works {
+  volume Decimal [not null, default: 0, note: 'Объем ресурса на единицу работы']
+  volumeFrozen Boolean [not null, default: false, note: 'Флаг того, что количество ресурса не зависит от объема работы']
+  work works [not null, note: 'Справочная работа']
+  workId Int [not null]
+  resource resources [not null, note: 'Справочный ресурс']
+  resourceId Int [not null]
+
+  indexes {
+    (workId, resourceId) [pk]
+  }
+
+  Note: 'Связь ресурса и справочной работы'
+}
+
+Table resources {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type ResourceType [not null, note: 'Тип (материал, механизм и т.д.)']
+  title String [unique, not null, note: 'Название ресурса (уникальное)']
+  description String [note: 'Описание']
+  unitPrice Decimal [not null, default: 0, note: 'Цена за единицу']
+  unitMeasure unit_measures [not null, note: 'Единица измерения']
+  unitMeasureId Int [not null]
+  url String [note: 'Ссылка/URL']
+  isInteger Boolean [not null, default: false, note: 'Целочисленный (true, если нужно учитывать только целое кол-во)']
+  suppliers suppliers_on_resources [not null, note: 'Поставщики']
+  works resources_on_works [not null, note: 'Связь с работами']
+  projectResources project_resources [not null, note: 'Связь с ресурсами проекта']
+
+  Note: 'Справочный ресурс'
+}
+
+Table suppliers_on_resources {
+  unitPrice Decimal [not null, default: 0, note: 'Цена за единицу']
+  url String [note: 'Ссылка на товар/услугу у поставщика']
+  resource resources [not null, note: 'Справочный ресурс']
+  resourceId Int [not null]
+  supplier counterparties [not null, note: 'Поставщик']
+  supplierId Int [not null]
+
+  indexes {
+    (resourceId, supplierId) [pk]
+  }
+
+  Note: 'Связь ресурса и поставщика'
+}
+
+Table unit_measures {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [unique, not null, note: 'Название (например, "Килограмм")']
+  alias String [unique, not null, note: 'Сокращение (например, "кг")']
+  works works [not null, note: 'Связь со справочными работами']
+  projectWorks project_works [not null, note: 'Связь с работами в проектах']
+  resources resources [not null, note: 'Связь со справочными ресурсами']
+  projectResources project_resources [not null, note: 'Связь с ресурсами в проектах']
+
+  Note: 'Единицы измерения'
+}
+
+Table counterparties {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type CounterpartyType [not null, note: 'Тип контрагента']
+  categories CounterpartyCategory[] [not null, note: 'Категории контрагента']
+  title String [unique, not null, note: 'Название компании или ФИО (уникальное)']
+  inn String [note: 'ИНН (уникальный)']
+  fullName String [note: 'Полное название (для юр. лиц)']
+  shortName String [note: 'Краткое название (для юр. лиц)']
+  kpp String [note: 'КПП']
+  ogrn String [unique, note: 'ОГРН или ОГРНИП (уникальный)']
+  okpo String [note: 'ОКПО']
+  name String [note: 'Имя']
+  surname String [note: 'Фамилия']
+  patronymic String [note: 'Отчество']
+  passportSeries String [note: 'Серия паспорта']
+  passportNumber String [note: 'Номер паспорта']
+  passportIssueDate DateTime [note: 'Дата выдачи']
+  passportIssuedBy String [note: 'Кем выдан']
+  passportDepartmentCode String [note: 'Код подразделения']
+  email String [note: 'Email']
+  phone String [note: 'Телефон']
+  website String [note: 'Сайт']
+  legalAddress String [note: 'Юридический адрес']
+  postalAddress String [note: 'Почтовый адрес']
+  actualAddress String [note: 'Фактический адрес']
+  notes String [note: 'Заметки']
+  contacts contacts_on_counterparties [not null, note: 'Связь с контактами']
+  works subcontractors_on_works [not null, note: 'Субподряд (справочные работы и проектные работы)']
+  projectWorks subcontractors_on_project_works [not null]
+  workActs work_acts [not null]
+  resources suppliers_on_resources [not null, note: 'Поставщик']
+  projectResources project_resources [not null]
+  supplyOrders supply_orders [not null]
+  architecturalProjects architectural_projects [not null, note: 'Клиент']
+  projects projects [not null]
+  transactions transactions [not null, note: 'Транзакции, связанные с контрагентом']
+  planPayments plan_payments [not null]
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+COUNTERPARTY MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Контрагент (клиент, поставщик, и т.д.)'
+}
+
+Table contacts_on_counterparties {
+  counterparty counterparties [not null, note: 'Связь с контрагентом']
+  counterpartyId Int [not null]
+  contact contacts [not null, note: 'Связь с контактом']
+  contactId Int [not null]
+  comment String [note: 'Комментарий']
+
+  indexes {
+    (counterpartyId, contactId) [pk]
+  }
+
+  Note: 'Промежуточная модель «Контакт - Контрагент»'
+}
+
+Table audit_trails {
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  action String [not null, note: 'Действие (строка)']
+  changes Json[] [not null, note: '[AuditTrailChange]']
+  entity AuditableEntity [not null, note: 'Сущность']
+  project projects [note: 'Связь с проектом']
+  projectId Int
+  task tasks [note: 'Связь с задачей']
+  taskId Int
+  contact contacts [note: 'Связь с контактом']
+  contactId Int
+  architecturalProject architectural_projects [note: 'Связь с арх. проектом']
+  architecturalProjectId Int
+  performer users [not null, note: 'Пользователь, совершивший действие']
+  performerId Int [not null]
+  createdAt DateTime [default: `now()`, not null, note: 'Дата события']
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+AUDIT TRAIL MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+История аудита (кто, что сделал, когда)'
+}
+
+Table company_legal_entities {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [unique, not null, note: 'Название юр. лица (уникальное)']
+  description String [note: 'Описание']
+  fullName String [note: 'Полное название']
+  shortName String [note: 'Краткое название']
+  inn String [unique, not null, note: 'ИНН (уникальный)']
+  kpp String [note: 'КПП']
+  email String [note: 'Email']
+  phone String [note: 'Телефон']
+  website String [note: 'Сайт']
+  legalAddress String [note: 'Юридический адрес']
+  postalAddress String [note: 'Почтовый адрес']
+  actualAddress String [note: 'Фактический адрес']
+  directorName String [note: 'ФИО директора']
+  directorSurname String
+  directorPatronymic String
+  projects projects [not null]
+  architecturalProjects architectural_projects [not null]
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+COMPANY LEGAL ENTITIES MODULE
+////////////////////////////////////////////////////////////////////////////////////////////////
+Юридические лица компании'
+}
+
+Table peers {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  type PeerType [not null]
+  title String [not null]
+  messages messages [not null]
+  participants peer_participants [not null]
+}
+
+Table peer_participants {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  peer peers [not null]
+  peerId Int [not null]
+  user users [not null]
+  userId Int [not null]
+  isPinned Boolean [not null, default: false]
+  lastReadAt DateTime [default: `now()`, not null]
+
+  indexes {
+    (peerId, userId) [pk]
+  }
+}
+
+Table messages {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  peer peers [not null]
+  peerId Int [not null]
+  text String [not null]
+  sender users [not null]
+  senderId Int [not null]
+  replyTo messages
+  replyToId Int
+  replies messages [not null]
+  attachments attachments [not null]
+}
+
+Table configuration_document_templates {
+  isArchived Boolean [not null, default: false, note: 'Флаг архивированной записи']
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null, note: 'Название файла']
+  scope DocumentTemplateScope [not null, note: 'Раздел документов']
+  file files [not null, note: 'Файл шаблона']
+  fileId Int [unique, not null]
+
+  Note: '////////////////////////////////////////////////////////////////////////////////////////////////
+SETTINGS
+////////////////////////////////////////////////////////////////////////////////////////////////
+Шаблоны документов'
+}
+
+Table settings {
+  key ConfigurationKey [pk, note: 'Ключ конфигурации (PK)']
+  value String [not null, note: 'Значение']
+
+  Note: 'Таблица настроек'
+}
+
+Table services {
+  createdAt DateTime [default: `now()`, not null, note: 'Дата создания']
+  updatedAt DateTime [not null, note: 'Дата последнего обновления']
+  id Int [pk, increment, note: 'Уникальный идентификатор']
+  title String [not null]
+  type ServiceType [not null]
+  payload Json [not null, default: '{}']
+  secret String [not null]
+  ttl Int [not null]
+
+  Note: 'Таблица сервисов'
+}
+
+Enum ProjectWorkStatus {
+  Open
+  InProgress
+  Done
+  Completed
+}
+
+Enum WorkActStatus {
+  Open
+  InProgress
+  Done
+}
+
+Enum SupplyOrderStatus {
+  InProgress
+  InProduction
+  InDelivery
+  Done
+}
+
+Enum PeerType {
+  Self
+  Direct
+  Group
+}
+
+Enum ConfigurationKey {
+  PortalTitle
+}
+
+Enum Role {
+  Owner
+  Admin
+  Manager
+  Foreman
+  Engineer
+  Estimator
+  Architect
+  Supplier
+  Accountant
+  Director
+}
+
+Enum PlatformType {
+  iOS
+  Android
+  Browser
+}
+
+Enum OAuthProvider {
+  Yandex
+}
+
+Enum SystemFolderType {
+  ArchitecturalProjects
+  Projects
+  DocumentTemplates
+}
+
+Enum AttachmentableEntity {
+  Task
+  Comment
+  Contact
+  Transaction
+  PlanPayment
+  ProjectReport
+  SupplyOrder
+  SupplyRequest
+  WorkAct
+  Message
+  ProjectIssue
+}
+
+Enum CommentableEntity {
+  Task
+  Contact
+  PlanPayment
+  Project
+  ArchitecturalProject
+  WorkAct
+  SupplyOrder
+  SupplyRequest
+  ProjectIssue
+  ProjectReport
+  Transaction
+}
+
+Enum ArchitecturalProjectStatus {
+  Draft
+  InProgress
+  Cancelled
+  OnHold
+  Done
+  Completed
+}
+
+Enum ProjectStatus {
+  Draft
+  InProgress
+  Cancelled
+  OnHold
+  Done
+  Completed
+}
+
+Enum PlanPaymentType {
+  Income
+  Outcome
+}
+
+Enum FinancialAccountType {
+  Individual
+  Settlement
+  Cash
+}
+
+Enum TaskableEntity {
+  Project
+  ArchitecturalProject
+  Contact
+  ProjectReport
+  ProjectIssue
+}
+
+Enum TaskStatus {
+  Open
+  InProgress
+  Done
+  Completed
+}
+
+Enum TaskMemberRole {
+  Creator
+  Observer
+  Assignee
+  CoAssignee
+}
+
+Enum Gender {
+  Male
+  Female
+  Ambiguous
+}
+
+Enum MaritalStatus {
+  NotMarried
+  Married
+  Undisclosed
+}
+
+Enum ContactType {
+  Client
+  Subcontractor
+  Supplier
+  Agent
+  Employee
+  Other
+}
+
+Enum SocialNetwork {
+  VK
+  Telegram
+  WhatsApp
+  YouTube
+}
+
+Enum ResourceType {
+  Material
+  Overhead
+  Mechanisms
+}
+
+Enum ProjectAgreementOnSpecificationLineAction {
+  Added
+  Changed
+}
+
+Enum CounterpartyType {
+  Individual
+  IndividualEntrepreneur
+  LegalEntity
+}
+
+Enum CounterpartyCategory {
+  Client
+  Supplier
+  Subcontractor
+  Employee
+  Other
+}
+
+Enum TransactionType {
+  Income
+  Outcome
+  Transfer
+}
+
+Enum TransactionCategory {
+  Revenue
+  DirectCosts
+  IndirectCosts
+  BeforeNetProfit
+  AfterNetProfit
+  Other
+  Exclude
+}
+
+Enum TransactionKind {
+  Operational
+  Investment
+  Financial
+}
+
+Enum AuditableEntity {
+  Project
+  Task
+  Contact
+  ArchitecturalProject
+  ProjectResource
+  ProjectWork
+}
+
+Enum DocumentTemplateScope {
+  Contract
+  AdditionalAgreement
+  ArchitecturalDesign
+}
+
+Enum Priority {
+  High
+  Normal
+  Low
+}
+
+Enum ProjectIssueType {
+  Directive
+  Defect
+}
+
+Enum SupplyRequestStatus {
+  New
+  Accepted
+  Done
+  Duplicate
+}
+
+Enum ServiceType {
+  Iframe
+}
+
+Ref: users.avatarId > storage_objects.id
+
+Ref: users.contactId - contacts.id [delete: Set Null]
+
+Ref: notifications.userId > users.id [delete: Cascade]
+
+Ref: notifications.taskId > tasks.id [delete: Cascade]
+
+Ref: notifications.projectId > projects.id [delete: Cascade]
+
+Ref: sessions.userId > users.id [delete: Cascade]
+
+Ref: oauth_accounts.userId > users.id [delete: Cascade]
+
+Ref: folders.ownerId > users.id
+
+Ref: folders.parentId - folders.id [delete: Cascade]
+
+Ref: files.ownerId > users.id
+
+Ref: files.folderId > folders.id [delete: Cascade]
+
+Ref: files.objectId > storage_objects.id
+
+Ref: files.contractTemplateId - projects.id [delete: Cascade]
+
+Ref: files.contractScanId - projects.id [delete: Cascade]
+
+Ref: files.architecturalContractTemplateId - architectural_projects.id [delete: Cascade]
+
+Ref: files.architecturalContractScanId - architectural_projects.id [delete: Cascade]
+
+Ref: files.agreementTemplateId - project_agreements.id [delete: Cascade]
+
+Ref: files.agreementScanId - project_agreements.id [delete: Cascade]
+
+Ref: file_versions.ownerId > users.id
+
+Ref: file_versions.fileId > files.id [delete: Cascade]
+
+Ref: file_versions.objectId > storage_objects.id
+
+Ref: storage_objects_metadata.storageObjectId - storage_objects.id
+
+Ref: attachments.ownerId > users.id
+
+Ref: attachments.objectId > storage_objects.id
+
+Ref: attachments.taskId > tasks.id [delete: Cascade]
+
+Ref: attachments.commentId > comments.id [delete: Cascade]
+
+Ref: attachments.contactId > contacts.id [delete: Cascade]
+
+Ref: attachments.transactionId > transactions.id [delete: Cascade]
+
+Ref: attachments.planPaymentId > plan_payments.id [delete: Cascade]
+
+Ref: attachments.projectReportId > project_reports.id [delete: Cascade]
+
+Ref: attachments.supplyOrderId > supply_orders.id [delete: Cascade]
+
+Ref: attachments.supplyRequestId > supply_requests.id [delete: Cascade]
+
+Ref: attachments.projectIssueId > project_issues.id [delete: Cascade]
+
+Ref: attachments.workActId > work_acts.id
+
+Ref: attachments.messageId > messages.id
+
+Ref: comments.ownerId > users.id
+
+Ref: comments.parentId - comments.id [delete: Cascade]
+
+Ref: comments.taskId > tasks.id [delete: Cascade]
+
+Ref: comments.projectId > projects.id [delete: Cascade]
+
+Ref: comments.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: comments.contactId > contacts.id [delete: Cascade]
+
+Ref: comments.workActId > work_acts.id [delete: Cascade]
+
+Ref: comments.supplyOrderId > supply_orders.id [delete: Cascade]
+
+Ref: comments.supplyRequestId > supply_requests.id [delete: Cascade]
+
+Ref: comments.planPaymentId > plan_payments.id [delete: Cascade]
+
+Ref: comments.projectIssueId > project_issues.id [delete: Cascade]
+
+Ref: comments.projectReportId > project_reports.id [delete: Cascade]
+
+Ref: comments.transactionId > transactions.id [delete: Cascade]
+
+Ref: architectural_projects.coverId > storage_objects.id
+
+Ref: architectural_projects.folderId - folders.id
+
+Ref: architectural_projects.clientId > counterparties.id [delete: Set Null]
+
+Ref: architectural_projects.companyId > company_legal_entities.id
+
+Ref: architectural_project_members.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: architectural_project_members.userId > users.id [delete: Cascade]
+
+Ref: architectural_projects_on_construction_projects.constructionProjectId > projects.id [delete: Cascade]
+
+Ref: architectural_projects_on_construction_projects.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: project_labels_on_projects.projectId > projects.id [delete: Cascade]
+
+Ref: project_labels_on_projects.labelId > project_labels.id [delete: Cascade]
+
+Ref: project_labels_on_architectural_projects.projectId > architectural_projects.id [delete: Cascade]
+
+Ref: project_labels_on_architectural_projects.labelId > project_labels.id [delete: Cascade]
+
+Ref: projects.coverId > storage_objects.id
+
+Ref: projects.folderId - folders.id
+
+Ref: projects.documentsFolderId - folders.id
+
+Ref: projects.mediaFilesFolderId - folders.id
+
+Ref: projects.architecturalDocumentsFolderId - folders.id
+
+Ref: projects.clientId > counterparties.id [delete: Set Null]
+
+Ref: projects.companyId > company_legal_entities.id
+
+Ref: project_media_files.fileId - files.id [delete: Cascade]
+
+Ref: project_media_files.stageId > project_stages.id [delete: Set Null]
+
+Ref: project_media_files.workId > project_works.id [delete: Set Null]
+
+Ref: project_media_files.reportId > project_reports.id [delete: Set Null]
+
+Ref: projects_specification_lines.projectId > projects.id [delete: Cascade]
+
+Ref: projects_specification_sections.projectId > projects.id [delete: Cascade]
+
+Ref: project_agreements_on_specification_lines.lineId > projects_specification_lines.id [delete: Restrict]
+
+Ref: project_agreements_on_specification_lines.agreementId > project_agreements.id [delete: Cascade]
+
+Ref: project_architectural_documentation_files.projectId > projects.id [delete: Cascade]
+
+Ref: project_architectural_documentation_files.fileId - files.id [delete: Restrict]
+
+Ref: project_reports.ownerId > users.id
+
+Ref: project_reports.projectId > projects.id [delete: Cascade]
+
+Ref: project_reports.projectStageId > project_stages.id
+
+Ref: project_reports.projectWorkId > project_works.id
+
+Ref: project_members.projectId > projects.id [delete: Cascade]
+
+Ref: project_members.userId > users.id [delete: Cascade]
+
+Ref: project_contacts.projectId > projects.id [delete: Cascade]
+
+Ref: project_contacts.contactId > contacts.id [delete: Cascade]
+
+Ref: project_agreements.ownerId > users.id
+
+Ref: project_agreements.projectId > projects.id [delete: Cascade]
+
+Ref: project_stages.ownerId > users.id
+
+Ref: project_stages.projectId > projects.id [delete: Cascade]
+
+Ref: project_stages.stageId > stages.id
+
+Ref: project_stage_checklist_items.stageId > project_stages.id [delete: Cascade]
+
+Ref: project_works.ownerId > users.id
+
+Ref: project_works.stageId > project_stages.id [delete: Cascade]
+
+Ref: project_works.unitMeasureId > unit_measures.id
+
+Ref: project_works.workId > works.id
+
+Ref: project_work_act_items.workActId > work_acts.id [delete: Cascade]
+
+Ref: project_work_act_items.projectWorkId > project_works.id
+
+Ref: work_acts.ownerId > users.id
+
+Ref: work_acts.projectId > projects.id [delete: Cascade]
+
+Ref: work_acts.subcontractorId > counterparties.id
+
+Ref: subcontractors_on_project_works.projectWorkId > project_works.id [delete: Cascade]
+
+Ref: subcontractors_on_project_works.subcontractorId > counterparties.id
+
+Ref: project_issues.projectWorkId > project_works.id [delete: Cascade]
+
+Ref: project_work_checklist_items.workId > project_works.id [delete: Cascade]
+
+Ref: project_work_dependencies.dependentWorkId > project_works.id
+
+Ref: project_work_dependencies.dependsOnWorkId > project_works.id
+
+Ref: project_resources.ownerId > users.id
+
+Ref: project_resources.workId > project_works.id [delete: Cascade]
+
+Ref: project_resources.unitMeasureId > unit_measures.id
+
+Ref: project_resources.resourceId > resources.id
+
+Ref: project_resources.supplierId > counterparties.id [delete: Set Null]
+
+Ref: supply_order_items.supplyOrderId > supply_orders.id [delete: Cascade]
+
+Ref: supply_order_items.projectResourceId > project_resources.id
+
+Ref: supply_orders.ownerId > users.id
+
+Ref: supply_orders.projectId > projects.id [delete: Cascade]
+
+Ref: supply_orders.supplierId > counterparties.id
+
+Ref: supply_requests.ownerId > users.id
+
+Ref: supply_requests.projectId > projects.id [delete: Cascade]
+
+Ref: financial_articles.parentId - financial_articles.id [delete: Set Null]
+
+Ref: transactions.ownerId > users.id
+
+Ref: transactions.fromAccountId > financial_accounts.id [delete: Restrict]
+
+Ref: transactions.toAccountId > financial_accounts.id [delete: Restrict]
+
+Ref: transactions.counterpartyId > counterparties.id [delete: Set Null]
+
+Ref: cash_flows.transactionId > transactions.id [delete: Cascade]
+
+Ref: cash_flows.paymentStageId > payment_stages.id [delete: Cascade]
+
+Ref: cash_flows.articleId > financial_articles.id [delete: Cascade]
+
+Ref: cash_flows.planPaymentId > plan_payments.id
+
+Ref: cash_flows.projectStageId > project_stages.id
+
+Ref: cash_flows.projectId > projects.id
+
+Ref: cash_flows.architecturalProjectId > architectural_projects.id
+
+Ref: payment_stages.projectId > projects.id [delete: Cascade]
+
+Ref: payment_stages.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: payment_on_project_stages.paymentStageId > payment_stages.id [delete: Cascade]
+
+Ref: payment_on_project_stages.projectStageId > project_stages.id [delete: Cascade]
+
+Ref: plan_payments.ownerId > users.id
+
+Ref: plan_payments.accountId > financial_accounts.id
+
+Ref: plan_payments.counterpartyId > counterparties.id [delete: Set Null]
+
+Ref: plan_payments.articleId > financial_articles.id
+
+Ref: plan_payments.projectId > projects.id [delete: Cascade]
+
+Ref: plan_payments.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: plan_payments.projectContractId > projects.id [delete: Cascade]
+
+Ref: plan_payments.projectAgreementId > project_agreements.id [delete: Cascade]
+
+Ref: plan_payments.architecturalProjectContractId > architectural_projects.id [delete: Cascade]
+
+Ref: plan_payments.supplyOrderId > supply_orders.id [delete: Cascade]
+
+Ref: plan_payments.workActId > work_acts.id
+
+Ref: financial_accounts.managerId > users.id
+
+Ref: tasks_on_entities.taskId > tasks.id [delete: Cascade]
+
+Ref: tasks_on_entities.contactId > contacts.id [delete: Cascade]
+
+Ref: tasks_on_entities.projectId > projects.id [delete: Cascade]
+
+Ref: tasks_on_entities.projectReportId > project_reports.id [delete: Cascade]
+
+Ref: tasks_on_entities.projectIssueId > project_issues.id [delete: Cascade]
+
+Ref: tasks_on_entities.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: tasks.ownerId > users.id
+
+Ref: tasks.coverId > storage_objects.id
+
+Ref: tasks.parentId - tasks.id [delete: Set Null]
+
+Ref: task_labels_on_tasks.taskId > tasks.id [delete: Cascade]
+
+Ref: task_labels_on_tasks.labelId > task_labels.id [delete: Cascade]
+
+Ref: task_life_cycle_status_events.taskId > tasks.id [delete: Cascade]
+
+Ref: task_members.taskId > tasks.id [delete: Cascade]
+
+Ref: task_members.userId > users.id [delete: Cascade]
+
+Ref: task_checklists.ownerId > users.id
+
+Ref: task_checklists.taskId > tasks.id [delete: Cascade]
+
+Ref: task_checklist_items.checklistId > task_checklists.id [delete: Cascade]
+
+Ref: contacts.ownerId - users.id
+
+Ref: contact_social_networks.contactId > contacts.id [delete: Cascade]
+
+Ref: works_on_stages.stageId > stages.id [delete: Cascade]
+
+Ref: works_on_stages.workId > works.id [delete: Cascade]
+
+Ref: works.unitMeasureId > unit_measures.id
+
+Ref: subcontractors_on_works.workId > works.id [delete: Cascade]
+
+Ref: subcontractors_on_works.subcontractorId > counterparties.id [delete: Cascade]
+
+Ref: resources_on_works.workId > works.id [delete: Cascade]
+
+Ref: resources_on_works.resourceId > resources.id [delete: Cascade]
+
+Ref: resources.unitMeasureId > unit_measures.id
+
+Ref: suppliers_on_resources.resourceId > resources.id [delete: Cascade]
+
+Ref: suppliers_on_resources.supplierId > counterparties.id [delete: Cascade]
+
+Ref: contacts_on_counterparties.counterpartyId > counterparties.id [delete: Cascade]
+
+Ref: contacts_on_counterparties.contactId > contacts.id [delete: Cascade]
+
+Ref: audit_trails.projectId > projects.id [delete: Cascade]
+
+Ref: audit_trails.taskId > tasks.id [delete: Cascade]
+
+Ref: audit_trails.contactId > contacts.id [delete: Cascade]
+
+Ref: audit_trails.architecturalProjectId > architectural_projects.id [delete: Cascade]
+
+Ref: audit_trails.performerId > users.id [delete: Restrict]
+
+Ref: peer_participants.peerId > peers.id [delete: Cascade]
+
+Ref: peer_participants.userId > users.id [delete: Cascade]
+
+Ref: messages.peerId > peers.id [delete: Cascade]
+
+Ref: messages.senderId > users.id
+
+Ref: messages.replyToId - messages.id [delete: Set Null]
+
+Ref: configuration_document_templates.fileId - files.id

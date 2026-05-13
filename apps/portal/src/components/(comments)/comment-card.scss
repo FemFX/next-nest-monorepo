@@ -1,0 +1,407 @@
+.comment_inner {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+
+  &::before {
+    left: calc(8px + 1px + 16px / 2) !important;
+  }
+}
+
+.comment_desktop {
+  position: relative;
+
+  display: flex;
+
+  padding: 8px 16px;
+  margin-bottom: 20px;
+
+  border-radius: 8px;
+
+  transition: background 0.3s ease;
+
+  .comment__aside {
+    z-index: 1;
+  }
+
+  &::before {
+    position: absolute;
+    top: calc(-1 * 20px);
+    bottom: 0;
+    left: calc(16px + 2px + 32px / 2);
+
+    width: 1px;
+
+    content: '';
+
+    background: var(--g-color-line-generic);
+  }
+
+  .comment {
+    &__content {
+      overflow: hidden;
+
+      width: 100%;
+
+      border-radius: 8px;
+    }
+
+    &__aside {
+      padding-right: 12px;
+      padding-left: 2px;
+    }
+
+    &__overlay {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+
+      display: none;
+      align-items: center;
+      justify-content: center;
+
+      opacity: 0.7;
+
+      background-color: var(--g-color-base-background);
+    }
+  }
+
+  &.comment {
+    &_open {
+      background: var(--g-color-base-generic);
+
+      .comment-actions {
+        opacity: 1 !important;
+      }
+    }
+    &_first {
+      &::before {
+        top: 32px;
+      }
+    }
+
+    &_last {
+      margin-bottom: 0 !important;
+
+      &::before {
+        bottom: auto;
+
+        height: 32px;
+      }
+
+      &.comment_first {
+        &::before {
+          content: none;
+        }
+      }
+    }
+
+    &_selected {
+      animation-name: comment-selection;
+      animation-duration: 0.7s;
+      animation-timing-function: cubic-bezier(0.5, 0, 1, 1);
+      animation-iteration-count: 3;
+      animation-direction: alternate;
+      animation-fill-mode: forwards;
+    }
+
+    &_editing {
+      background: var(--g-color-base-generic) !important;
+    }
+
+    &_view_comment:not(:hover) {
+      .comment-actions {
+        opacity: 0;
+      }
+    }
+
+    &_deleting {
+      .comment__overlay {
+        display: flex;
+      }
+    }
+
+    &:hover {
+      background: var(--g-color-base-generic);
+    }
+  }
+}
+
+@keyframes comment-selection {
+  from {
+    background: transparent;
+  }
+
+  to {
+    background: var(--g-color-base-selection);
+  }
+}
+
+.comment-header {
+  display: flex;
+  align-items: center;
+
+  height: 32px;
+
+  font-size: var(--g-text-body-2-font-size);
+
+  > * {
+    // elements which doesn't fit will be moved to header's menu
+    // (see "useMoveActionButtonsToDropdownOnOverflow")
+    flex-shrink: 0;
+  }
+
+  &__header-menu-item_hidden {
+    display: none;
+  }
+
+  &__users {
+    display: flex;
+    align-items: center;
+  }
+
+  &__action {
+    @apply truncate;
+
+    color: var(--g-color-text-secondary);
+
+    &::before {
+      display: inline-block;
+
+      padding: 0 8px;
+
+      content: '·';
+    }
+  }
+
+  &__author {
+    font-weight: 600;
+  }
+
+  &__status-label {
+    margin-left: 8px;
+  }
+
+  &__created-at {
+    color: var(--g-color-text-secondary);
+
+    &::before {
+      display: inline-block;
+
+      padding: 0 8px;
+
+      content: '·';
+    }
+  }
+
+  &__external-badge {
+    padding: 4px 8px;
+    margin-left: 8px;
+
+    font-size: var(--g-text-body-1-font-size);
+    line-height: var(--g-text-body-short-line-height);
+
+    border-radius: 8px;
+
+    &_type {
+      &_incoming {
+        background: var(--g-color-base-warning-light);
+      }
+
+      &_outgoing {
+        background: var(--g-color-base-misc-light);
+      }
+    }
+  }
+}
+
+.comment-view {
+  &__header {
+    display: flex;
+    align-items: center;
+
+    height: 32px;
+
+    font-size: var(--g-text-body-2-font-size);
+
+    > * {
+      // elements which doesn't fit will be moved to header's menu
+      // (see "useMoveActionButtonsToDropdownOnOverflow")
+      flex-shrink: 0;
+    }
+  }
+
+  &__header-menu-item_hidden {
+    display: none;
+  }
+
+  &__users {
+    display: flex;
+    align-items: center;
+  }
+
+  &__author {
+    font-weight: 500;
+  }
+
+  &__status-label {
+    margin-left: 8px;
+  }
+
+  &__created-at {
+    color: var(--g-color-text-secondary);
+
+    &::before {
+      display: inline-block;
+
+      padding: 0 8px;
+
+      content: '·';
+    }
+  }
+
+  &__created-at-link {
+    text-decoration: inherit;
+
+    color: inherit;
+  }
+
+  &__external-badge {
+    padding: 4px 8px;
+    margin-left: 8px;
+
+    font-size: var(--g-text-body-1-font-size);
+    line-height: var(--g-text-body-short-line-height);
+
+    border-radius: 8px;
+
+    &_type {
+      &_incoming {
+        background: var(--g-color-base-warning-light);
+      }
+
+      &_outgoing {
+        background: var(--g-color-base-misc-light);
+      }
+    }
+  }
+
+  &__mail-badge[class] {
+    margin: 16px 0 0;
+  }
+
+  &__card-content {
+    padding: 12px 16px 16px;
+
+    border-top: 1px solid var(--g-color-line-generic);
+  }
+
+  &__text {
+    padding: 0;
+    margin-top: 4px;
+    margin-bottom: 1em;
+    //white-space: pre-wrap;
+  }
+
+  &__attachments {
+    margin: 12px 0 0 0;
+  }
+}
+
+.comment-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-grow: 1;
+
+  &__right-actions {
+    display: flex;
+  }
+
+  &__copy-link-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 28px;
+    margin-top: calc(-1 * 2px);
+    margin-left: 4px;
+
+    opacity: 0.5;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &__button {
+    margin-left: 4px;
+
+    opacity: 0.5;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &__reactions-menu-item {
+    margin-right: -5px;
+
+    pointer-events: none;
+  }
+
+  &__reactions-menu-item.comment-actions__reactions-menu-item {
+    margin-left: calc(-1 * 4px);
+  }
+}
+
+.comment-pinned {
+  color: var(--g-color-text-secondary);
+}
+
+.user-name {
+  display: inline-block;
+
+  &_dismissed {
+    text-decoration: line-through;
+  }
+}
+
+.comment-updated-by {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+
+  &,
+  &__user,
+  &__user:hover,
+  &__user::first-letter {
+    color: var(--g-color-text-secondary);
+  }
+}
+
+.comment-reactions {
+  margin-top: 12px;
+
+  &__token {
+    margin-right: 8px;
+  }
+
+  // hack to make rounded button borders
+  &__token[class]::before,
+  &__token[class]::after {
+    border-radius: 24px;
+  }
+}
+
+.comment-reactions-button {
+  &_disabled {
+    pointer-events: none;
+  }
+}
+
+.comment_desktop .comment_desktop:hover {
+  background: inherit;
+}

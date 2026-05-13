@@ -1,0 +1,28 @@
+{
+	"name": "@manage-easy/hook-forms",
+	"version": "0.0.0",
+	"private": true,
+	"scripts": {
+		"check-updates": "npm-check-updates",
+		"check-types": "tsc --noEmit",
+		"clean": "rm -rf .turbo && rm -rf node_modules"
+	},
+	"dependencies": {
+		"react-hook-form": "^7.55.0",
+		"@hookform/resolvers": "^5.0.1",
+		"react": "19.1.0",
+		"@manage-easy/ui": "workspace:*",
+		"@gravity-ui/uikit": "^7.9.1",
+		"@gravity-ui/components": "^4.1.1",
+		"@gravity-ui/date-components": "^3.0.3",
+		"@gravity-ui/date-utils": "^2.5.6",
+		"@gravity-ui/icons": "^2.13.0"
+	},
+	"devDependencies": {
+		"@types/react": "^19.1.2",
+		"@repo/typescript-config": "workspace:*"
+	},
+	"exports": {
+		".": "./src/index.ts"
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"name": "@manage-easy/gravity-ui-extended",
+	"version": "0.0.0",
+	"private": true,
+	"scripts": {
+		"check-updates": "npm-check-updates",
+		"check-types": "tsc --noEmit",
+		"clean": "rm -rf .turbo && rm -rf node_modules"
+	},
+	"dependencies": {
+		"react-number-format": "^5.4.4",
+		"react": "19.1.0",
+		"@manage-easy/cn": "workspace:*",
+		"@gravity-ui/uikit": "^7.9.1",
+		"@gravity-ui/illustrations": "^2.1.0"
+	},
+	"devDependencies": {
+		"@types/react": "^19.1.2",
+		"@repo/typescript-config": "workspace:*"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./provider": "./src/provider.tsx"
+	}
+}

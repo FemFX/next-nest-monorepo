@@ -1,0 +1,33 @@
+export const auditTrailArchitecturalProjectMapper = {
+	priority: 'Приоритет',
+	status: 'Статус',
+	title: 'Название',
+	projectTitle: 'Название проекта',
+	description: 'Описание',
+	deadline: 'Дедлайн',
+	constructionProjectId: 'Строительного проект',
+	material: 'Материал',
+	storey: 'Этажность',
+	length: 'Длина дома',
+	width: 'Ширина дома',
+	houseArea: 'Общая площадь дома',
+	commonArea: 'Общая площадь',
+	balconiesArea: 'Площадь балконов',
+	terracesArea: 'Площадь террас',
+	complexWallsArea: 'Площадь крылец',
+	oneStoreyElementsArea: 'Площадь элементов в один этаж',
+	roofType: 'Тип крыши',
+	roofColor: 'Цвет крыши',
+	roofIsComplex: 'Сложная крыша',
+	bedrooms: 'Количество спален',
+	bathrooms: 'Количество ванных комнат',
+	folderId: 'Папка архитектурного проекта',
+	client: 'Клиент',
+	creatorId: 'пользователь, создавшего проект',
+	isArchived: 'Архивировано',
+};
+
+export const auditTrailArchitecturalProjectClientMapper = {
+	id: 'Клиент',
+	title: 'Название клиента',
+};

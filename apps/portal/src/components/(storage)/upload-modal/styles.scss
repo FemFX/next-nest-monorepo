@@ -1,0 +1,308 @@
+.g-upload-dialog {
+  --_--side-padding: 32px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--g-dialog-width, var(--_--width));
+
+  &_has-scroll {
+    overflow-y: auto;
+    max-height: calc(100vh - calc(var(--g-modal-margin, 20px) * 2));
+  }
+
+  &_size {
+    &_s {
+      --_--width: 480px;
+    }
+
+    &_m {
+      --_--width: 720px;
+    }
+
+    &_l {
+      --_--width: 900px;
+    }
+  }
+}
+
+.g-upload-dialog-btn-close {
+  margin-right: -12px;
+}
+
+.g-upload-dialog-header {
+  padding-block: 14px;
+  padding-inline: var(--_--side-padding);
+  line-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--g-color-text-primary);
+
+  &__caption {
+    display: flex;
+    align-items: center;
+
+    font-family: var(--g-text-subheader-font-family);
+    font-weight: var(--g-text-subheader-font-weight);
+    font-size: var(--g-text-subheader-3-font-size);
+    line-height: var(--g-text-subheader-3-line-height);
+  }
+}
+
+.g-upload-dialog-divider {
+  border-block-start: 1px solid var(--g-color-line-generic);
+  margin: 0 calc(-1 * var(--_--side-padding));
+}
+
+.g-upload-dialog-body {
+  padding: 20px var(--_--side-padding);
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.g-upload-dialog-footer {
+  padding: 28px var(--_--side-padding);
+  display: flex;
+  align-items: center;
+
+  &__bts-wrapper {
+    display: flex;
+    gap: 10px;
+  }
+
+  &__children {
+    flex-grow: 1;
+    height: 100%;
+    align-items: center;
+    display: flex;
+  }
+
+  &__button {
+    min-width: 128px;
+    position: relative;
+  }
+
+  &__error {
+    padding: 10px;
+    color: var(--g-color-text-danger);
+  }
+}
+
+.g-upload-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  visibility: hidden;
+  margin: -9999px 0 0 -9999px;
+
+  background-color: var(--g-color-sfx-veil);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+
+  &__content-aligner {
+    min-width: 100%;
+    min-height: 100%;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__content-wrapper {
+    margin: var(--g-modal-margin, 20px);
+    border-radius: var(--g-modal-border-radius, 5px);
+    overflow-x: hidden;
+  }
+
+  &__content {
+    position: relative;
+    background-color: var(--g-color-base-modal);
+    border-radius: var(--g-modal-border-radius, 5px);
+
+    &_has-scroll {
+      overflow-y: auto;
+      max-height: calc(100vh - calc(var(--g-modal-margin, 20px) * 2));
+    }
+  }
+
+  &,
+  &__content {
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+    outline: none;
+  }
+
+  &_open,
+  &_exit_active {
+    display: block;
+    visibility: visible;
+    margin: 0;
+  }
+
+  &_enter_active,
+  &_appear_active {
+    $animation-duration: 150ms;
+
+    animation-name: g-upload-modal-open;
+    animation-duration: $animation-duration;
+
+    .g-upload-modal__content {
+      animation-name: g-upload-modal-content-open;
+      animation-duration: $animation-duration;
+    }
+  }
+
+  &_exit_active {
+    animation-name: g-upload-modal;
+    animation-duration: 200ms;
+  }
+}
+
+@keyframes g-upload-modal {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes g-upload-modal-open {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes g-upload-modal-content-open {
+  0% {
+    transform: scale(0.75);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.DropArea {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100vh;
+  z-index: 1055;
+  padding: 20px;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.DropTarget {
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 1.25rem;
+  flex: 1 1 auto;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 0.3125rem;
+  display: flex;
+  color: #a4acb3;
+  box-shadow: 0 1px 2px rgb(114, 114, 114, 0.251);
+
+  @media (max-height: 350px) {
+    padding: 0.75rem;
+  }
+
+  .target-content {
+    pointer-events: none;
+    border-radius: 0.5rem;
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition:
+      0.2s color,
+      0.2s background-image;
+    color: rgb(51, 144, 236);
+    background-image: url('data:image/svg+xml,%3csvg width=%27100%25%27 height=%27100%25%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3crect width=%27100%25%27 height=%27100%25%27 fill=%27none%27 rx=%278%27 ry=%278%27 stroke=%27%2363A2E3%27 stroke-width=%274%27 stroke-dasharray=%279.1%2c 10.5%27 stroke-dashoffset=%273%27 stroke-linecap=%27round%27/%3e%3c/svg%3e');
+  }
+
+  & + & {
+    margin-top: 0.3125rem;
+  }
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  .icon {
+    font-size: 6.25rem;
+    line-height: 4.6875rem;
+    margin-bottom: 2.25rem;
+
+    @media (max-height: 520px) {
+      font-size: 4.25rem;
+      line-height: 3.5rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-height: 450px) {
+      font-size: 2rem;
+      line-height: 1rem;
+      margin-bottom: 0.5rem;
+      margin-top: 0.25rem;
+    }
+  }
+
+  .title {
+    font-size: 1.3125rem;
+    font-weight: 500;
+    letter-spacing: -0.18px;
+
+    @media (max-height: 450px) {
+      font-size: 1rem;
+    }
+  }
+
+  .description {
+    font-size: 1rem;
+    letter-spacing: 0.3px;
+
+    @media (max-height: 450px) {
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.drop-area-enter {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.drop-area-enter-active {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 300ms,
+    transform 300ms;
+}
+
+.drop-area-exit {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.drop-area-exit-active {
+  opacity: 0;
+  //transform: scale(0.95);
+  transition:
+    opacity 250ms,
+    transform 250ms;
+}

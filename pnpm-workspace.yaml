@@ -1,0 +1,26 @@
+packages:
+  - apps/*
+  - packages/*
+  - packages/libs/*
+  - packages/services/*
+onlyBuiltDependencies:
+  - '@biomejs/biome'
+  - '@diplodoc/transform'
+  - '@nestjs/core'
+  - '@parcel/watcher'
+  - '@prisma/client'
+  - '@prisma/engines'
+  - '@scarf/scarf'
+  - '@sentry-internal/node-cpu-profiler'
+  - '@sentry/cli'
+  - bcrypt
+  - canvas
+  - core-js
+  - es5-ext
+  - esbuild
+  - lefthook
+  - nestjs-pino
+  - prisma
+  - zenstack
+ignoredBuiltDependencies:
+  - sharp

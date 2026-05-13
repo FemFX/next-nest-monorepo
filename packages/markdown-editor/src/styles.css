@@ -1,0 +1,26 @@
+.markdown-editor-wrapper {
+	min-height: 200px;
+
+	/*--g-md-toolbar-sticky-offset: 0;*/
+	--g-md-editor-padding: 0 10px;
+}
+
+.yfm ul {
+	display: block !important;
+	list-style-type: disc !important;
+	margin-block-start: 1em !important;
+	margin-block-end: 1em !important;
+	margin-inline-start: 0 !important;
+	margin-inline-end: 0 !important;
+	padding-inline-start: 40px !important;
+	unicode-bidi: isolate !important;
+}
+
+.yfm ul li::marker {
+	unicode-bidi: isolate !important;
+	font-variant-numeric: tabular-nums !important;
+	text-transform: none !important;
+	text-indent: 0 !important;
+	text-align: start !important;
+	text-align-last: auto !important;
+}

@@ -1,0 +1,157 @@
+@use '@gravity-ui/uikit/styles/mixins';
+@use '@gravity-ui/illustrations/styles/theme';
+
+.g-root {
+  &_theme_light {
+    --gil-color-object-base: rgb(255, 190, 92); // --g-color-private-yellow-550-solid
+    --gil-color-object-accent-heavy: rgb(211, 101, 7); // --g-color-private-orange-650-solid
+    --gil-color-object-hightlight: rgb(255, 216, 157); // --g-color-private-yellow-350-solid
+    --gil-color-shadow-over-object: rgb(211, 158, 80); // --g-color-private-yellow-650-solid
+    --gil-color-background-lines: rgb(140, 140, 140); // --g-color-private-black-450-solid
+    --gil-color-background-shapes: rgb(242, 242, 242); // --g-color-private-black-50-solid
+    --gil-color-object-accent-light: rgb(255, 255, 255); // --g-color-private-white-1000-solid
+    --gil-color-object-danger: rgb(255, 0, 61); // --g-color-private-red-550-solid
+  }
+
+  &_theme_dark {
+    --gil-color-object-base: rgb(255, 190, 92); // --g-color-private-yellow-550-solid
+    --gil-color-object-accent-heavy: rgb(211, 130, 61); // --g-color-private-orange-650-solid
+    --gil-color-object-hightlight: rgb(255, 210, 141); // --g-color-private-yellow-700-solid
+    --gil-color-shadow-over-object: rgb(233, 174, 86); // --g-color-private-yellow-500-solid
+    --gil-color-background-lines: rgb(156, 153, 156); // --g-color-private-white-550-solid
+    --gil-color-background-shapes: rgb(78, 74, 78); // --g-color-private-white-200-solid
+    --gil-color-object-accent-light: rgb(255, 255, 255); // --g-color-private-white-1000-solid
+    --gil-color-object-danger: rgb(229, 50, 93); // --g-color-private-red-550-solid
+  }
+}
+
+:root {
+  --navbar-list-padding-y: 16px;
+  --navbar-list-item-padding-x: 24px;
+  --navbar-icon-slot-width: 24px;
+  --navbar-icon-slot-margin: 12px;
+}
+
+.gn-aside-header__aside .g-list__items {
+  padding-block-start: 6px;
+  padding-inline-end: 6px;
+}
+
+.gn-aside-header:not(.gn-aside-header_compact)
+.gn-aside-header__aside
+.g-list__items {
+  padding-inline-start: 6px;
+}
+
+.gn-aside-header__aside .g-list__items > div {
+  &>:not([hidden])~:not([hidden]) {
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+}
+
+.gn-composite-bar__root-menu-item {
+  font-weight: 500;
+  border-radius: 8px;
+}
+
+.gn-composite-bar-item {
+  flex: none;
+}
+
+.gn-composite-bar-item_current {
+  --g-color-base-selection: rgba(107, 132, 153, 0.15);
+}
+
+.gn-composite-bar-item_current .gn-composite-bar-item__icon {
+  --g-color-text-misc: rgba(0, 0, 0, 0.85);
+  --_--item-icon-color: rgba(0, 0, 0, 0.85);
+}
+
+.gn-composite-bar-item__title-text {
+  font-weight: 600;
+}
+
+.gn-composite-bar-item__icon {
+  --gn-aside-header-menu-item-icon-color: rgba(0, 0, 0, 0.7);
+  --_--item-icon-color: rgba(0, 0, 0, 0.7);
+}
+
+.g-table__table {
+  width: 100%;
+}
+
+.gc-form-row {
+  margin-block-end: 0 !important;
+}
+
+.gn-aside-header__aside {
+  z-index: 90 !important;
+}
+
+.gn-drawer__item,
+.gn-drawer__veil {
+  z-index: 100 !important;
+}
+
+.g-popover {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.g-dialog-body:empty {
+  display: none !important;
+}
+
+.g-md-editor-sticky_sticky {
+  z-index: 2000000;
+
+  &:before {
+    position: absolute;
+    inset: -4px;
+    content: "";
+    border: 1px solid var(--g-color-line-generic-solid);
+    border-radius: 4px;
+    background-color: var(--g-color-base-background);
+  }
+}
+
+.navigation-panel__header {
+  flex: none;
+  padding: var(--navbar-list-padding-y) var(--navbar-list-item-padding-x)
+  calc(var(--navbar-list-padding-y) * 0.5);
+}
+
+.navigation-panel__header-title {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.navigation-panel__header-title h2 {
+  margin: 0;
+  font-size: var(--g-text-body-2-font-size);
+}
+
+.navigation-panel__header-help {
+  flex: none;
+}
+
+.navigation-panel__header-action {
+  margin-left: auto;
+}
+
+.navigation-panel__footer {
+  flex: none;
+  padding: var(--navbar-list-padding-y) var(--navbar-list-item-padding-x);
+  border-top: 1px solid var(--g-color-line-generic);
+}
+
+.g-menu__list-group-item:not(:last-child) {
+  padding-bottom: 0 !important;
+}
+
+.g-breadcrumbs {
+  align-items: center;
+}

@@ -1,0 +1,17 @@
+.g-data-table__bulk-actions {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &--hidden {
+    display: none;
+  }
+}
+
+.g-data-table__actions-panel {
+  width: 100%;
+}

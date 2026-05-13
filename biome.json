@@ -1,0 +1,103 @@
+{
+	"$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+	"vcs": {
+		"enabled": false,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": false,
+		"ignore": [
+			"node_modules/**/*",
+			".next/**/*",
+			".turbo/**/*",
+			"dist/**/*",
+			"pnpm-lock.yaml",
+			"packages/gantt"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"organizeImports": {
+		"enabled": true
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"recommended": true,
+			"a11y": {
+				"noLabelWithoutControl": "warn",
+				"noSvgWithoutTitle": "info"
+			},
+			"correctness": {
+				"noUnusedImports": "error"
+			},
+			"suspicious": {
+				"noArrayIndexKey": "warn"
+			},
+			"nursery": {
+				"useConsistentCurlyBraces": {
+					"level": "error"
+				}
+			},
+			"style": {
+				"noDefaultExport": "error",
+				"noUnusedTemplateLiteral": {
+					"level": "error",
+					"fix": "safe"
+				},
+				"useImportType": {
+					"level": "off",
+					"fix": "unsafe"
+				}
+			},
+			"complexity": {
+				"noStaticOnlyClass": {
+					"level": "off"
+				},
+				"useLiteralKeys": {
+					"level": "error",
+					"fix": "safe"
+				}
+			}
+		}
+	},
+	"javascript": {
+		"parser": {
+			"unsafeParameterDecoratorsEnabled": true
+		},
+		"formatter": {
+			"quoteStyle": "single"
+		}
+	},
+	"overrides": [
+		{
+			"include": [
+				"**/page.tsx",
+				"**/manifest.ts",
+				"**/layout.tsx",
+				"next.config.ts",
+				"tailwind.config.ts",
+				"tailwind.config.js",
+				"index.d.ts",
+				"tsup.config.ts",
+				"**/not-found.tsx",
+				"**/error.tsx",
+				"**/global-error.tsx",
+				"**/default.tsx",
+				"kubb.config.ts",
+				"packages/sdk/src/client.ts",
+				"postcss.config.mjs"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noDefaultExport": "off"
+					}
+				}
+			}
+		}
+	]
+}

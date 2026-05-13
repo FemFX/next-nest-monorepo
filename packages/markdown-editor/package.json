@@ -1,0 +1,35 @@
+{
+	"name": "@manage-easy/markdown-editor",
+	"version": "0.0.0",
+	"private": true,
+	"scripts": {
+		"check-updates": "npm-check-updates",
+		"check-types": "tsc --noEmit",
+		"clean": "rm -rf .turbo && rm -rf node_modules"
+	},
+	"dependencies": {
+		"@diplodoc/transform": "^4.54.0",
+		"@diplodoc/html-extension": "^2.8.0",
+		"@diplodoc/folding-headings-extension": "^0.1.2",
+		"@diplodoc/cut-extension": "^0.7.3",
+		"@diplodoc/file-extension": "^0.2.1",
+		"@diplodoc/tabs-extension": "^3.7.2",
+		"@gravity-ui/markdown-editor": "^15.7.0",
+		"markdown-it-color": "^2.1.1",
+		"markdown-it-ins": "^4.0.0",
+		"markdown-it-mark": "^4.0.0",
+		"markdown-it-sub": "^2.0.0",
+		"react": "19.1.0",
+		"@gravity-ui/uikit": "^7.9.1",
+		"@manage-easy/sdk": "workspace:*",
+		"@manage-easy/cn": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/react": "^19.1.2",
+		"@repo/typescript-config": "workspace:*"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./provider": "./src/provider.tsx"
+	}
+}

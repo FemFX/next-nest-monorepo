@@ -1,0 +1,1650 @@
+generator client {
+    provider        = "prisma-client-js"
+    previewFeatures = ["typedSql"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+generator dbml {
+    provider = "prisma-dbml-generator"
+}
+
+generator json {
+    provider  = "prisma-json-types-generator"
+    namespace = "PrismaJson"
+}
+
+plugin prisma {
+    provider = '@core/prisma'
+    generateClient = false
+}
+
+// ================= Общие Модели =================
+
+abstract model BaseMeta {
+    createdAt DateTime @default(now()) @map("created_at")
+    updatedAt DateTime @updatedAt @map("updated_at")
+}
+
+abstract model Base extends BaseMeta {
+    id Int @id @default(autoincrement())
+}
+
+abstract model Ownable {
+    owner   User? @relation("Owner", fields: [ownerId], references: [id])
+    ownerId Int?  @map("owner_id")
+}
+
+abstract model MemberModelMeta {
+    assignedAt DateTime @default(now()) @map("assigned_at")
+    updatedAt  DateTime @updatedAt @map("updated_at")
+}
+
+abstract model MemberModel extends MemberModelMeta {
+    user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId Int  @map("user_id")
+}
+
+abstract model Archivable {
+    archivedAt DateTime? @map("archived_at")
+}
+
+enum Priority {
+    High   @map("high")
+    Normal @map("normal")
+    Low    @map("low")
+
+    @@map("priority")
+}
+
+// ================= Модуль: Пользователи =================
+
+model User extends Base {
+    avatar                              StorageObject?                  @relation("UserAvatars", fields: [avatarId], references: [id])
+    avatarId                            String?                         @map("avatar_id")
+
+    displayName                         String                          @map("display_name") @trim
+
+    roles                               UserRole[]
+    isOwner                             Boolean                         @default(false) @map("is_owner")
+    isAdmin                             Boolean                         @default(false) @map("is_admin")
+
+    email                               String                          @unique @email
+    phone                               String?                         @unique
+    password                            String?                         @map("password_hash")
+
+    bannedAt                            DateTime?                       @map("banned_at")
+
+    projects                            ProjectMember[]
+    architecturalProjects               ArchitecturalProjectMember[]
+    tasks                               TaskMember[]
+    notifications                       Notification[]
+    sessions                            Session[]
+    verifications                       Verification[]
+    accounts                            Account[]
+
+    contact                             Contact?                        @relation("UserContact", fields: [contactId], references: [id], onDelete: SetNull)
+    contactId                           Int?                            @unique @map("contact_id")
+
+    financialAccounts                   FinancialAccount[]
+
+    performedAuditTrails                AuditTrail[]
+
+    ownedArchitecturalProjects          ArchitecturalProject[]          @relation("Owner")
+    ownedProjects                       Project[]                       @relation("Owner")
+    ownedProjectStages                  ProjectStage[]                  @relation("Owner")
+    ownedProjectWorks                   ProjectWork[]                   @relation("Owner")
+    ownedProjectResources               ProjectResource[]               @relation("Owner")
+    ownedFolders                        Folder[]                        @relation("Owner")
+    ownedFiles                          File[]                          @relation("Owner")
+    ownedPreviousFileVersions           PreviousFileVersion[]           @relation("Owner")
+    ownedStorageObjects                 StorageObject[]                 @relation("Owner")
+    ownedAttachments                    Attachment[]                    @relation("Owner")
+    ownedComments                       Comment[]                       @relation("Owner")
+    ownedTransactions                   Transaction[]                   @relation("Owner")
+    ownedTasks                          Task[]                          @relation("Owner")
+    ownedContacts                       Contact[]                       @relation("Owner")
+    ownedCounterparties                 Counterparty[]                  @relation("Owner")
+    ownedProjectIssues                  ProjectIssue[]                  @relation("Owner")
+    ownedContracts                      Contract[]                      @relation("Owner")
+    ownedAdditionalAgreements           AdditionalAgreement[]           @relation("Owner")
+    ownedTechnicalAssignmentLines       TechnicalAssignmentLine[]       @relation("Owner")
+    ownedTechnicalAssignmentLineChanges TechnicalAssignmentLineChange[] @relation("Owner")
+    ownedProjectReports                 ProjectReport[]                 @relation("Owner")
+    ownedWorkActs                       WorkAct[]                       @relation("Owner")
+    ownedSupplyOrders                   SupplyOrder[]                   @relation("Owner")
+    ownedPlanPayments                   PlanPayment[]                   @relation("Owner")
+
+    @@map("users")
+}
+
+enum AccountProviderId {
+    Telegram @map("telegram")
+    Yandex   @map("yandex")
+
+    @@map("account_provider_id")
+}
+
+model Account extends Base {
+    user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId     Int               @map("user_id")
+
+    accountId  String            @map("account_id")
+    providerId AccountProviderId @map("provider_id")
+
+    @@unique([accountId, providerId])
+    @@map("accounts")
+}
+
+model Verification extends Base {
+    user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId     Int      @map("user_id")
+
+    identifier String
+    value      String
+
+    expiresAt  DateTime @map("expires_at")
+
+    @@map("verifications")
+}
+
+model UserRole {
+    user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId Int  @map("user_id")
+
+    role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+    roleId Int  @map("role_id")
+
+    @@id([userId, roleId])
+    @@map("user_roles")
+}
+
+model Notification extends Archivable {
+    id        Int       @id @default(autoincrement())
+
+    user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId    Int       @map("user_id")
+
+    key       String
+
+    title     String
+    content   String
+
+    readAt    DateTime? @map("read_at")
+
+    timestamp DateTime  @db.Timestamp @default(now())
+
+    task      Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId    Int?      @map("task_id")
+
+    project   Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId Int?      @map("project_id")
+
+    @@map("notifications")
+}
+
+model Session {
+    id        String   @id @default(cuid())
+
+    token     String   @unique
+
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId    Int      @map("user_id")
+
+    ipAddress String?  @map("ip_address")
+    userAgent String?  @map("user_agent")
+
+    expiresAt DateTime @map("expires_at")
+
+    createdAt DateTime @default(now()) @map("created_at")
+
+    @@map("sessions")
+}
+
+model Role extends Base {
+    title       String           @unique @trim
+    description String?
+
+    code        String @unique
+
+    /// [Permission]
+    permissions Json[]
+
+    users       UserRole[]
+
+    @@map("roles")
+}
+
+// ================= Модуль: Диск =================
+
+enum SystemFolderCategory {
+    ArchitecturalProjects @map("architectural_projects")
+    ConstructionProjects  @map("construction_projects")
+    DocumentTemplates     @map("document_templates")
+
+    @@map("system_folder_category")
+}
+
+model Folder extends Base, Sortable, Ownable, Archivable {
+    title                         String                @trim
+    description                   String?
+
+    parent                        Folder?               @relation("NestedFolders", fields: [parentId], references: [id], onDelete: Cascade)
+    parentId                      Int?                  @map("parent_id")
+    folders                       Folder[]              @relation("NestedFolders")
+    files                         File[]
+
+    isSystem                      Boolean               @default(false) @map("is_system")
+    systemCategory                SystemFolderCategory? @unique @map("system_category")
+
+    project                       Project?
+    projectMediaFiles             Project?              @relation("MediaFilesFolder")
+    projectDocuments              Project?              @relation("DocumentsFolder")
+    projectTechnicalDocumentation Project?              @relation("TechnicalDocumentationFolder")
+
+    architecturalProject          ArchitecturalProject?
+
+    allowedFileTypes              String[]              @default([]) @map("allowed_file_types")
+    canCreateFolders              Boolean               @default(true) @map("can_create_folders")
+    canCreateFiles                Boolean               @default(true) @map("can_create_files")
+
+    @@map("folders")
+}
+
+model File extends Base, Sortable, Ownable, Archivable {
+    title                         String                         @trim
+    description                   String?
+
+    folder                        Folder?                        @relation(fields: [folderId], references: [id], onDelete: Cascade)
+    folderId                      Int?                           @map("folder_id")
+
+    previousVersions              PreviousFileVersion[]
+
+    storageObject                 StorageObject                  @relation(fields: [storageObjectId], references: [id])
+    storageObjectId               String                         @map("storage_object_id")
+
+    isSystem                      Boolean                        @default(false) @map("is_system")
+
+    documentTemplate              ConfigurationDocumentTemplate? @relation("ConfigurationDocumentTemplate", fields: [documentTemplateId], references: [id], onDelete: Cascade)
+    documentTemplateId            Int?                           @unique @map("document_template_id")
+
+    contractTemplate              Contract?                      @relation("ContractTemplate", fields: [contractTemplateId], references: [id], onDelete: Cascade)
+    contractTemplateId            Int?                           @unique @map("contract_template_id")
+
+    contractScan                  Contract?                      @relation("ContractScan", fields: [contractScanId], references: [id], onDelete: Restrict)
+    contractScanId                Int?                           @unique @map("contract_scan_id")
+
+    additionalAgreementTemplate   AdditionalAgreement?           @relation("AdditionalAgreementTemplate", fields: [additionalAgreementTemplateId], references: [id], onDelete: Cascade)
+    additionalAgreementTemplateId Int?                           @unique @map("agreement_template_id")
+
+    additionalAgreementScan       AdditionalAgreement?           @relation("AdditionalAgreementScan", fields: [additionalAgreementScanId], references: [id], onDelete: Restrict)
+    additionalAgreementScanId     Int?                           @unique @map("additional_agreement_scan_id")
+
+    projectTechnicalDocument      ProjectTechnicalDocumentation? @relation(fields: [projectTechnicalDocumentId], references: [id], onDelete: Restrict)
+    projectTechnicalDocumentId    Int?                           @unique @map("project_technical_document_id")
+
+    projectMediaFile              ProjectMediaFile?
+
+    @@map("files")
+}
+
+model PreviousFileVersion extends Base, Ownable {
+    file            File          @relation(fields: [fileId], references: [id], onDelete: Cascade)
+    fileId          Int           @map("file_id")
+
+    title           String        @trim
+    description     String?
+
+    storageObject   StorageObject @relation(fields: [storageObjectId], references: [id])
+    storageObjectId String        @map("storage_object_id")
+
+    @@map("previous_file_versions")
+}
+
+model StorageObject extends Ownable {
+    id                         String                 @id
+
+    sha256                     String                 @unique @db.Char(64) @map("sha_256")
+
+    size                       BigInt
+    extension                  String
+    originalFilename           String                 @map("original_filename")
+    mimeType                   String                 @map("mime_type")
+
+    uploadedAt                 DateTime               @default(now()) @map("uploaded_at")
+
+    files                      File[]
+    previousFileVersions       PreviousFileVersion[]
+    attachments                Attachment[]
+    taskCovers                 Task[]
+    projectCovers              Project[]
+    architecturalProjectCovers ArchitecturalProject[]
+    userAvatars                User[]                 @relation("UserAvatars")
+
+    @@map("storage_objects")
+}
+
+// =============== Модуль: Вложения =================
+
+enum AttachmentEntityType {
+    Task @map("task")
+    Comment @map("comment")
+    Contact @map("contact")
+    Transaction @map("transaction")
+    ProjectIssue @map("project_issue")
+    ProjectReport @map("project_report")
+    SupplyOrder @map("supply_order")
+    WorkAct @map("work_act")
+    PlanPayment @map("plan_payment")
+
+    @@map("attachment_entity_type")
+}
+
+model Attachment extends Base, Sortable, Ownable {
+    entityType      AttachmentEntityType @map("entity_type")
+
+    title           String               @trim
+    description     String?
+
+    storageObject   StorageObject        @relation(fields: [storageObjectId], references: [id])
+    storageObjectId String               @map("storage_object_id")
+
+    task            Task?                @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId          Int?                 @map("task_id")
+    comment         Comment?             @relation(fields: [commentId], references: [id], onDelete: Cascade)
+    commentId       Int?                 @map("comment_id")
+    contact         Contact?             @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId       Int?                 @map("contact_id")
+    transaction     Transaction?         @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+    transactionId   Int?                 @map("transaction_id")
+    projectIssue    ProjectIssue?        @relation(fields: [projectIssueId], references: [id], onDelete: Cascade)
+    projectIssueId  Int?                 @map("project_issue_id")
+    projectReport   ProjectReport?       @relation(fields: [projectReportId], references: [id], onDelete: Cascade)
+    projectReportId Int?                 @map("project_report_id")
+    supplyOrder     SupplyOrder?         @relation(fields: [supplyOrderId], references: [id], onDelete: Cascade)
+    supplyOrderId   Int?                 @map("supply_order_id")
+    workAct         WorkAct?             @relation(fields: [workActId], references: [id], onDelete: Cascade)
+    workActId       Int?                 @map("work_act_id")
+    planPayment     PlanPayment?         @relation(fields: [planPaymentId], references: [id], onDelete: Cascade)
+    planPaymentId   Int?                 @map("plan_payment_id")
+
+    @@map("attachments")
+}
+
+// =============== Модуль: Комментарии =================
+
+enum CommentEntityType {
+    Task @map("task")
+    Contact @map("contact")
+    Project @map("project")
+    ArchitecturalProject @map("architectural_project")
+    SupplyOrder @map("supply_order")
+    WorkAct @map("work_act")
+    PlanPayment @map("plan_payment")
+
+    @@map("comment_entity_type")
+}
+
+model Comment extends Base, Ownable {
+    entityType             CommentEntityType     @map("entity_type")
+
+    isPinned               Boolean               @default(false) @map("is_pinned")
+
+    text                   String?
+
+    parent                 Comment?              @relation("NestedComments", fields: [parentId], references: [id], onDelete: Cascade)
+    parentId               Int?                  @map("parent_id")
+    comments               Comment[]             @relation("NestedComments")
+
+    attachments            Attachment[]
+
+    task                   Task?                 @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId                 Int?                  @map("task_id")
+    contact                Contact?              @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId              Int?                  @map("contact_id")
+    project                Project?              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId              Int?                  @map("project_id")
+    architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+    architecturalProjectId Int?                  @map("architectural_project_id")
+    supplyOrder            SupplyOrder?          @relation(fields: [supplyOrderId], references: [id], onDelete: Cascade)
+    supplyOrderId          Int?                  @map("supply_order_id")
+    workAct                WorkAct?              @relation(fields: [workActId], references: [id], onDelete: Cascade)
+    workActId              Int?                  @map("work_act_id")
+    planPayment            PlanPayment?          @relation(fields: [planPaymentId], references: [id], onDelete: Cascade)
+    planPaymentId          Int?                  @map("plan_payment_id")
+
+    @@map("comments")
+}
+
+// ================= Модуль: Документы =================
+
+enum ContractStatus {
+    Draft     @map("draft")
+    Signed    @map("signed")
+    Cancelled @map("cancelled")
+    Completed @map("completed")
+
+    @@map("contract_status")
+}
+
+enum ContractType {
+    Construction    @map("construction")
+    Architectural   @map("architectural")
+
+    @@map("contract_type")
+}
+
+model Contract extends Base, Ownable, Archivable, CashRelationTargetModel {
+    type                     ContractType
+    status                   ContractStatus            @default(Draft)
+
+    signedDate               DateTime?                 @db.Date @map("signed_date")
+
+    number                   String
+
+    duration                 Int                       @default(0) @gte(0)
+    amount                   Decimal                   @default(0.0) @db.Decimal(19, 4) @gte(0)
+
+    legalEntity              LegalEntity               @relation(fields: [legalEntityId], references: [id])
+    legalEntityId            Int                       @map("legal_entity_id")
+
+    technicalAssignmentLines TechnicalAssignmentLine[]
+    additionalAgreements     AdditionalAgreement[]
+
+    templateFile             File?                     @relation("ContractTemplate")
+    scannedFile              File?                     @relation("ContractScan")
+
+    @@unique([number, type])
+    @@map("contracts")
+}
+
+model TechnicalAssignmentLine extends Base, Ownable, Sortable {
+    contract   Contract                        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+    contractId Int                             @map("contract_id")
+
+    content    String
+
+    changes    TechnicalAssignmentLineChange[]
+
+    @@map("technical_assignment_lines")
+}
+
+enum TechnicalAssignmentLineOperation {
+    Add     @map("add")
+    Update  @map("update")
+    Remove  @map("remove")
+
+    @@map("technical_assignment_line_operation")
+}
+
+model TechnicalAssignmentLineChange extends Base, Ownable, Sortable {
+    operation                 TechnicalAssignmentLineOperation
+
+    technicalAssignmentLine   TechnicalAssignmentLine?         @relation(fields: [technicalAssignmentLineId], references: [id], onDelete: Cascade)
+    technicalAssignmentLineId Int?                             @map("technical_assignment_line_id")
+
+    content                   String?
+
+    additionalAgreement       AdditionalAgreement              @relation(fields: [additionalAgreementId], references: [id], onDelete: Cascade)
+    additionalAgreementId     Int                              @map("additional_agreement_id")
+
+    @@map("technical_assignment_line_changes")
+}
+
+model AdditionalAgreement extends Base, Ownable, Archivable, CashRelationTargetModel {
+    signedDate                     DateTime?                       @db.Date @map("signed_date")
+    isSigned                       Boolean                         @default(false) @map("is_signed")
+
+    contract                       Contract                        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+    contractId                     Int                             @map("contract_id")
+
+    number                         String                          @trim
+
+    title                          String                          @trim
+    text                           String
+
+    durationChange                 Int                             @default(0) @map("duration_change")
+    amountChange                   Decimal                         @default(0.0) @map("amount_change") @db.Decimal(19, 4) @gte(0)
+
+    technicalAssignmentLineChanges TechnicalAssignmentLineChange[]
+
+    templateFile                   File?                           @relation("AdditionalAgreementTemplate")
+    scannedFile                    File?                           @relation("AdditionalAgreementScan")
+
+    @@unique([number, contractId])
+    @@map("additional_agreements")
+}
+
+enum LegalEntityType {
+    IndividualEntrepreneur  @map("individual_entrepreneur")
+    LimitedLiabilityCompany @map("limited_liability_company")
+
+    @@map("legal_entity_type")
+}
+
+model LegalEntity extends Base {
+    type               LegalEntityType
+
+    title              String          @unique @trim
+    description        String?
+
+    fullName           String          @map("full_name")
+    shortName          String          @map("short_name")
+
+    inn                String          @unique
+
+    ogrn               String?
+    kpp                String?
+
+    email              String?         @email
+    phone              String?
+    website            String?         @url
+
+    directorName       String?         @map("director_name")
+    directorSurname    String?         @map("director_surname")
+    directorPatronymic String?         @map("director_patronymic")
+
+    legalAddress       String?         @map("legal_address")
+    postalAddress      String?         @map("postal_address")
+    actualAddress      String?         @map("actual_address")
+
+    contracts          Contract[]
+
+    @@map("legal_entities")
+}
+
+// ================= Модуль: Архитектурные проекты =================
+
+enum ArchitecturalProjectStatus {
+    Prepare    @map("prepare")
+    InProgress @map("in_progress")
+    Cancelled  @map("cancelled")
+    OnHold     @map("on_hold")
+    Done       @map("done")
+    Completed  @map("completed")
+
+    @@map("architectural_project_status")
+}
+
+model ArchitecturalProject extends Base, Sortable, Archivable, Ownable, CashRelationTargetModel {
+    cover                StorageObject?                              @relation(fields: [coverId], references: [id])
+    coverId              String?                                     @map("cover_id")
+
+    priority             Priority                                    @default(Normal)
+    status               ArchitecturalProjectStatus                  @default(Prepare)
+
+    title                String                                      @unique @trim
+    description          String?
+
+    notes                String?
+
+    requirements         String                                      @default("")
+    specification        String                                      @default("")
+
+    dueDate              DateTime?                                   @db.Date @map("due_date")
+
+    folder               Folder                                      @relation(fields: [folderId], references: [id])
+    folderId             Int                                         @unique @map("folder_id")
+
+    members              ArchitecturalProjectMember[]
+    contacts             ArchitecturalProjectContact[]
+    comments             Comment[]
+    tasks                TaskRelation[]
+    constructionProjects ArchitecturalProjectOnConstructionProject[]
+    auditTrails          AuditTrail[]
+
+    client               Counterparty?                               @relation(fields: [clientId], references: [id], onDelete: SetNull)
+    clientId             Int?                                        @map("client_id")
+
+    @@map("architectural_projects")
+}
+
+model ArchitecturalProjectMember extends MemberModel {
+    architecturalProject   ArchitecturalProject @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+    architecturalProjectId Int                  @map("architectural_project_id")
+
+    comment                String?
+
+    @@id([userId, architecturalProjectId])
+    @@map("architectural_project_members")
+}
+
+model ArchitecturalProjectContact extends MemberModelMeta {
+    architecturalProject   ArchitecturalProject @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+    architecturalProjectId Int                  @map("architectural_project_id")
+
+    comment                String?
+
+    contact                Contact              @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId              Int                  @map("contact_id")
+
+    @@id([contactId, architecturalProjectId])
+    @@map("architectural_project_contacts")
+}
+
+// ================= Модуль: Строительные проекты =================
+
+enum ProjectStatus {
+    Prepare     @map("prepare")
+    InProgress @map("in_progress")
+    Cancelled  @map("cancelled")
+    OnHold     @map("on_hold")
+    Done       @map("done")
+    Completed  @map("completed")
+
+    @@map("project_status")
+}
+
+model Project extends Base, Sortable, Archivable, Ownable, CashRelationTargetModel {
+    cover                          StorageObject?                              @relation(fields: [coverId], references: [id])
+    coverId                        String?                                     @map("cover_id")
+
+    priority                       Priority                                    @default(Normal)
+    status                         ProjectStatus                               @default(Prepare)
+
+    title                          String                                      @unique @trim
+    description                    String?
+
+    notes                          String?
+
+    dueDate                        DateTime?                                   @db.Date @map("due_date")
+
+    address                        String                                      @default("")
+    cadastralNumber                String                                      @default("") @map("cadastral_number")
+
+    latitude                       Float                                       @default(55.7558) @gte(-90) @lte(90)
+    longitude                      Float                                       @default(37.6173) @gte(-180) @lte(180)
+
+    folder                         Folder                                      @relation(fields: [folderId], references: [id])
+    folderId                       Int                                         @unique @map("folder_id")
+
+    documentsFolder                Folder                                      @relation("DocumentsFolder", fields: [documentsFolderId], references: [id])
+    documentsFolderId              Int                                         @unique @map("documents_folder_id")
+
+    mediaFilesFolder               Folder                                      @relation("MediaFilesFolder", fields: [mediaFilesFolderId], references: [id])
+    mediaFilesFolderId             Int                                         @unique @map("media_files_folder_id")
+
+    technicalDocumentationFolder   Folder                                      @relation("TechnicalDocumentationFolder", fields: [technicalDocumentationFolderId], references: [id])
+    technicalDocumentationFolderId Int                                         @unique @map("technical_documentation_folder_id")
+
+    stages                         ProjectStage[]
+    members                        ProjectMember[]
+    contacts                       ProjectContact[]
+    comments                       Comment[]
+    tasks                          TaskRelation[]
+    technicalDocumentations        ProjectTechnicalDocumentation[]
+    architecturalProjects          ArchitecturalProjectOnConstructionProject[]
+    reports                        ProjectReport[]
+    supplyOrders                   SupplyOrder[]
+    workActs                       WorkAct[]
+    auditTrails                    AuditTrail[]
+
+    client                         Counterparty?                               @relation(fields: [clientId], references: [id], onDelete: SetNull)
+    clientId                       Int?                                        @map("client_id")
+
+    notifications                  Notification[]
+
+    @@map("projects")
+}
+
+model ProjectMediaFile extends Base {
+    file            File           @relation(fields: [fileId], references: [id], onDelete: Cascade)
+    fileId          Int            @unique @map("file_id")
+
+    projectReport   ProjectReport? @relation(fields: [projectReportId], references: [id], onDelete: SetNull)
+    projectReportId Int?           @map("project_report_id")
+
+    projectStage    ProjectStage?  @relation(fields: [projectStageId], references: [id], onDelete: SetNull)
+    projectStageId  Int?           @map("project_stage_id")
+
+    projectWork     ProjectWork?   @relation(fields: [projectWorkId], references: [id], onDelete: SetNull)
+    projectWorkId   Int?           @map("project_work_id")
+
+    @@map("project_media_files")
+}
+
+model ProjectReport extends Base, Ownable {
+    project        Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId      Int                @map("project_id")
+
+    from           DateTime           @db.Date
+    to             DateTime           @db.Date
+
+    title          String             @trim
+    content        String?
+
+    projectStage   ProjectStage?      @relation(fields: [projectStageId], references: [id])
+    projectStageId Int?               @map("project_stage_id")
+
+    projectWork    ProjectWork?       @relation(fields: [projectWorkId], references: [id])
+    projectWorkId  Int?               @map("project_work_id")
+
+    mediaFiles     ProjectMediaFile[]
+
+    attachments    Attachment[]
+
+    @@map("project_reports")
+}
+
+model ProjectTechnicalDocumentation extends Base {
+    project          Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId        Int     @map("project_id")
+
+    title            String  @trim
+    requiredForStart Boolean @map("required_for_start")
+
+    file             File?
+
+    @@unique([title, projectId])
+    @@map("project_technical_documents")
+}
+
+model ArchitecturalProjectOnConstructionProject {
+    constructionProject    Project              @relation(fields: [constructionProjectId], references: [id], onDelete: Cascade)
+    constructionProjectId  Int                  @map("construction_project_id")
+
+    architecturalProject   ArchitecturalProject @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+    architecturalProjectId Int                  @map("architectural_project_id")
+
+    @@id([constructionProjectId, architecturalProjectId])
+    @@map("architectural_projects_on_construction_projects")
+}
+
+enum ProjectIssueType {
+    Directive @map("directive")
+    Defect @map("defect")
+
+    @@map("project_issue_type")
+}
+
+enum ProjectIssueStatus {
+    Open       @map("open")
+    InProgress @map("in_progress")
+    OnHold     @map("on_hold")
+    Fixed      @map("fixed")
+    Resolved   @map("resolved")
+
+    @@map("project_issue_status")
+}
+
+model ProjectIssue extends Base, Ownable {
+    status        ProjectIssueStatus @default(Open)
+
+    projectWork   ProjectWork        @relation(fields: [projectWorkId], references: [id], onDelete: Cascade)
+    projectWorkId Int                @map("project_work_id")
+
+    title         String             @trim
+    description   String?
+
+    dueDate       DateTime?          @map("due_date")
+
+    resolvedAt    DateTime?          @map("resolved_at")
+
+    attachments   Attachment[]
+
+    @@map("project_issues")
+}
+
+model ProjectMember extends MemberModel {
+    comment   String?
+
+    project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId Int     @map("project_id")
+
+    @@id([userId, projectId])
+    @@map("project_members")
+}
+
+model ProjectContact extends MemberModelMeta {
+    comment   String?
+
+    project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId Int     @map("project_id")
+
+    contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId Int     @map("contact_id")
+
+    @@id([contactId, projectId])
+    @@map("project_contacts")
+}
+
+model ProjectStage extends Base, Sortable, Ownable {
+    project          Project                     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId        Int                         @map("project_id")
+
+    comment          String?
+
+    referenceStage   Stage                       @relation(fields: [referenceStageId], references: [id])
+    referenceStageId Int                         @map("reference_stage_id")
+
+    works            ProjectWork[]
+    checklistItems   ProjectStageChecklistItem[]
+    reports          ProjectReport[]
+    mediaFiles       ProjectMediaFile[]
+    planPayments     PlanPayment[]
+
+    @@map("project_stages")
+}
+
+model ProjectStageChecklistItem extends Base, Sortable {
+    stage     ProjectStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+    stageId   Int          @map("stage_id")
+
+    title     String       @trim
+    checkedAt DateTime?    @map("checked_at")
+
+    @@map("project_stage_checklist_items")
+}
+
+enum ProjectWorkType {
+    Scheduled @map("scheduled")
+    Unscheduled @map("unscheduled")
+
+    @@map("project_work_type")
+}
+
+model ProjectWork extends Base, Sortable, Ownable {
+    type            ProjectWorkType            @default(Unscheduled)
+
+
+    planStartDate   DateTime                   @map("plan_start_date")
+    actualStartDate DateTime?                  @map("actual_start_date")
+    planEndDate     DateTime                   @map("plan_end_date")
+    actualEndDate   DateTime?                  @map("actual_end_date")
+
+    referenceWork   Work                       @relation(fields: [referenceWorkId], references: [id])
+    referenceWorkId Int                        @map("reference_work_id")
+
+    subcontractors  ProjectWorkSubcontractor[]
+
+    sourceWorks     ProjectWorkLink[]          @relation("Source")
+    targetWorks     ProjectWorkLink[]          @relation("Target")
+    issues          ProjectIssue[]
+    resources       ProjectResource[]
+    checklistItems  ProjectWorkChecklistItem[]
+    reports         ProjectReport[]
+    mediaFiles      ProjectMediaFile[]
+    actItems        WorkActItem[]
+
+    @@map("project_works")
+}
+
+model ProjectWorkSubcontractor {
+    projectWork     ProjectWork  @relation(fields: [projectWorkId], references: [id], onDelete: Cascade)
+    projectWorkId   Int          @map("project_work_id")
+
+    subcontractor   Counterparty @relation(fields: [subcontractorId], references: [id])
+    subcontractorId Int          @map("subcontractor_id")
+
+    @@id([projectWorkId, subcontractorId])
+    @@map("project_work_subcontractors")
+}
+
+model ProjectWorkLink {
+    targetWork   ProjectWork @relation("Target", fields: [targetWorkId], references: [id], onDelete: Cascade)
+    targetWorkId Int         @map("target_work_id")
+
+    sourceWork   ProjectWork @relation("Source", fields: [sourceWorkId], references: [id], onDelete: Cascade)
+    sourceWorkId Int         @map("source_work_id")
+
+    @@id([targetWorkId, sourceWorkId])
+    @@map("project_work_links")
+}
+
+model ProjectWorkChecklistItem extends Base, Sortable {
+    checkedAt     DateTime?   @map("checked_at")
+}
+
+// ================= Модуль: Акты по работам =================
+
+// ================= Модуль: Финансы =================
+
+abstract model CashRelationTargetModel {
+    cashFlows    CashFlow[]
+    planPayments PlanPayment[]
+}
+
+abstract model CashRelationModel {
+    // groups
+
+    project                Project?              @relation(fields: [projectId], references: [id])
+    projectId              Int?                  @map("project_id")
+
+    architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id])
+    architecturalProjectId Int?                  @map("architectural_project_id")
+
+    // concrete
+
+    contract               Contract?             @relation(fields: [contractId], references: [id])
+    contractId             Int?                  @map("contract_id")
+
+    additionalAgreement    AdditionalAgreement?  @relation(fields: [additionalAgreementId], references: [id])
+    additionalAgreementId  Int?                  @map("additional_agreement_id")
+
+    supplyOrder            SupplyOrder?          @relation(fields: [supplyOrderId], references: [id])
+    supplyOrderId          Int?                  @map("supply_order_id")
+
+    workAct                WorkAct?              @relation(fields: [workActId], references: [id])
+    workActId              Int?                  @map("work_act_id")
+}
+
+enum FinancialArticleGroup {
+    // Выручка
+    Revenue @map("revenue")
+    // Прямые расходы
+    DirectCosts @map("direct_costs")
+    // Косвенные расходы
+    IndirectCosts @map("indirect_costs")
+    // Прочие доходы
+    OtherIncome @map("other_income")
+    // Прочие расходы
+    OtherExpenses @map("other_expenses")
+    // Расходы до чистой прибыли
+    ExpensesBeforeNetProfit @map("expenses_before_net_profit")
+    // Расходы после чистой прибыли
+    ExpensesAfterNetProfit @map("expenses_after_net_profit")
+    // Не учитывать
+    ExcludeIncome @map("exclude_income")
+    ExcludeExpenses @map("exclude_expenses")
+
+    @@map("financial_article_group")
+}
+
+enum FinancialArticleKind {
+    Operational @map("operational")
+    Investment  @map("investment")
+    Financial   @map("financial")
+
+    @@map("financial_article_kind")
+}
+
+model FinancialArticle extends Base, Archivable {
+    group        FinancialArticleGroup
+    kind         FinancialArticleKind
+
+    title        String                @unique @trim
+    description  String?
+
+    parent       FinancialArticle?     @relation("SubCategories", fields: [parentId], references: [id], onDelete: SetNull)
+    parentId     Int?
+    subArticles  FinancialArticle[]    @relation("SubCategories")
+
+    budgetItems  BudgetItem[]
+    cashFlows    CashFlow[]
+    planPayments PlanPayment[]
+
+    @@map("financial_articles")
+}
+
+enum PlanPaymentType {
+    Income  @map("income")
+    Outcome @map("outcome")
+
+    @@map("plan_payment_type")
+}
+
+model PlanPayment extends Base, Ownable, CashRelationModel {
+    type               PlanPaymentType
+
+    date               DateTime?         @db.Date
+
+    title              String            @trim
+    description        String?
+
+    amount             Decimal           @db.Decimal(19, 4) @gte(0)
+
+    account            FinancialAccount? @relation(fields: [accountId], references: [id])
+    accountId          Int?              @map("account_id")
+
+    financialArticle   FinancialArticle? @relation(fields: [financialArticleId], references: [id])
+    financialArticleId Int?              @map("financial_article_id")
+
+    cashFlows          CashFlow[]
+    comments           Comment[]
+    attachments        Attachment[]
+
+    projectStage       ProjectStage?     @relation(fields: [projectStageId], references: [id], onDelete: Cascade)
+    projectStageId     Int?              @map("project_stage_id")
+
+    @@map("plan_payments")
+}
+
+enum TransactionType {
+    Income   @map("income")
+    Outcome  @map("outcome")
+    Transfer @map("transfer")
+
+    @@map("transaction_type")
+}
+
+model Transaction extends Base, Ownable {
+    type           TransactionType
+    date           DateTime          @db.Date
+    comment        String?
+    amount         Decimal           @db.Decimal(19, 4) @gte(0)
+
+    cashFlows      CashFlow[]
+
+    fromAccount    FinancialAccount? @relation("FromAccount", fields: [fromAccountId], references: [id], onDelete: Restrict)
+    fromAccountId  Int?              @map("from_account_id")
+    toAccount      FinancialAccount? @relation("ToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+    toAccountId    Int?              @map("to_account_id")
+
+    counterparty   Counterparty?     @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+    counterpartyId Int?              @map("counterparty_id")
+
+    attachments    Attachment[]
+
+    @@map("transactions")
+}
+
+model CashFlow extends Base, CashRelationModel {
+    transaction        Transaction      @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+    transactionId      Int @map("transaction_id")
+
+    financialArticle   FinancialArticle @relation(fields: [financialArticleId], references: [id], onDelete: Cascade)
+    financialArticleId Int              @map("financial_article_id")
+
+    amount             Decimal          @db.Decimal(19, 4) @gte(0)
+    comment            String           @default("")
+
+    planPayment        PlanPayment?     @relation(fields: [planPaymentId], references: [id])
+    planPaymentId      Int?             @map("plan_payment_id")
+
+    @@map("cash_flows")
+}
+
+enum FinancialAccountType {
+    Individual
+    Bank @map("bank")
+    Cash @map("cash")
+
+    @@map("financial_account_type")
+}
+
+model FinancialAccount extends Base, Sortable, Archivable {
+    type                 FinancialAccountType
+
+    title                String               @unique @trim
+
+    bankCode             String?              @map("bank_code")
+    bankName             String?              @map("bank_name")
+    number               String?
+    correspondentAccount String?              @map("correspondent_account")
+
+    initialAmount        Decimal              @default(0) @db.Decimal(19, 4) @gte(0) @map("initial_amount")
+    initialAmountDate    DateTime?            @db.Date @map("initial_amount_date")
+
+    outcomeTransactions  Transaction[]        @relation("FromAccount")
+    incomeTransactions   Transaction[]        @relation("ToAccount")
+
+    planPayments         PlanPayment[]
+
+    manager              User?                @relation(fields: [managerId], references: [id])
+    managerId            Int?                 @map("manager_id")
+
+    @@map("financial_accounts")
+}
+
+model Budget extends Base, Archivable {
+    title       String       @trim
+    description String?
+
+    startDate   DateTime     @map("start_date")
+    endDate     DateTime     @map("end_date")
+
+    items       BudgetItem[]
+
+    @@map("budgets")
+}
+
+model BudgetItem {
+    budget             Budget           @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+    budgetId           Int              @map("budget_id")
+
+    financialArticle   FinancialArticle @relation(fields: [financialArticleId], references: [id], onDelete: SetNull)
+    financialArticleId Int              @map("financial_article_id")
+
+    amount             Decimal          @db.Decimal(19, 4)
+
+    @@id([budgetId, financialArticleId])
+    @@map("budget_items")
+}
+
+// ================= Модуль: Задачи =================
+
+enum TaskRelationType {
+    Contact @map("contact")
+    Project @map("project")
+    ArchitecturalProject @map("architectural_project")
+
+    @@map("task_relation_type")
+}
+
+model TaskRelation extends Base, Sortable {
+    entityType             TaskRelationType      @map("entity_type")
+
+    task                   Task                  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId                 Int                   @map("task_id")
+
+    contact                Contact?              @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId              Int?                  @map("contact_id")
+
+    project                Project?              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId              Int?                  @map("project_id")
+
+    architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+    architecturalProjectId Int?                  @map("architectural_project_id")
+
+    @@unique([taskId, projectId])
+    @@unique([taskId, contactId])
+    @@unique([taskId, architecturalProjectId])
+
+    @@map("task_relations")
+}
+
+enum TaskStatus {
+    Open       @map("open")
+    InProgress @map("in_progress")
+    Done       @map("done")
+    Completed  @map("completed")
+
+    @@map("task_status")
+}
+
+model Task extends Base, Sortable, Ownable, Archivable {
+    cover                 StorageObject?             @relation(fields: [coverId], references: [id])
+    coverId               String?                    @map("cover_id")
+
+    status                TaskStatus                 @default(Open)
+    priority              Priority
+
+    title                 String                     @trim
+    description           String?
+
+    dueDate               DateTime?                  @map("due_date")
+
+    rejectReason          String?                    @map("reject_reason")
+
+    parent                Task?                      @relation("SubTasks", fields: [parentId], references: [id], onDelete: SetNull)
+    parentId              Int?                       @map("parent_id")
+    subTasks              Task[]                     @relation("SubTasks")
+
+    members               TaskMember[]
+    checklists            TaskChecklist[]
+    comments              Comment[]
+    attachments           Attachment[]
+    relations             TaskRelation[]
+    labels                LabelOnTask[]
+    auditTrails           AuditTrail[]
+    lifeCycleStatusEvents TaskLifeCycleStatusEvent[]
+
+    notifications         Notification[]
+
+    @@map("tasks")
+}
+
+model TaskLifeCycleStatusEvent {
+    id           Int        @id @default(autoincrement())
+
+    task         Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId       Int        @map("task_id")
+
+    status       TaskStatus
+    rejectReason String?    @map("reject_reason")
+
+    timestamp    DateTime   @db.Timestamp @default(now())
+
+    @@map("task_life_cycle_status_events")
+}
+
+model LabelOnTask {
+    task    Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId  Int       @map("task_id")
+
+    label   TaskLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+    labelId Int       @map("label_id")
+
+    @@id([taskId, labelId])
+    @@map("task_labels_on_tasks")
+}
+
+enum TaskMemberRole {
+    Creator    @map("creator")
+    Observer   @map("observer")
+    Assignee   @map("assignee")
+    CoAssignee @map("co_assignee")
+
+    @@map("task_member_role")
+}
+
+model TaskMember extends MemberModel {
+    task   Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId Int            @map("task_id")
+
+    role   TaskMemberRole
+
+    @@id([taskId, userId])
+    @@map("task_members")
+}
+
+model TaskChecklist extends Base, Sortable {
+    task   Task                @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId Int                 @map("task_id")
+
+    title  String              @trim
+
+    items  TaskChecklistItem[]
+
+    @@map("task_checklists")
+}
+
+model TaskChecklistItem extends Base, Sortable {
+    checklist   TaskChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+    checklistId Int           @map("checklist_id")
+
+    title       String        @trim
+    checkedAt   DateTime?     @map("checked_at")
+
+    @@map("task_checklist_items")
+}
+
+model TaskLabel extends Base, Archivable {
+    title String        @unique @trim
+    color String
+
+    tasks LabelOnTask[]
+
+    @@map("task_labels")
+}
+
+// ================= Модуль: Контакты =================
+
+enum Gender {
+    Male      @map("male")
+    Female    @map("female")
+    Ambiguous @map("ambiguous")
+
+    @@map("gender")
+}
+
+enum MaritalStatus {
+    NotMarried  @map("not_married")
+    Married     @map("married")
+    Undisclosed @map("undisclosed")
+
+    @@map("marital_status")
+}
+
+enum ContactGroup {
+    Client        @map("client")
+    Subcontractor @map("subcontractor")
+    Supplier      @map("supplier")
+    Agent         @map("agent")
+    Employee      @map("employee")
+    Other         @map("other")
+
+    @@map("contact_type")
+}
+
+model Contact extends Base, Ownable, Archivable {
+    groups                ContactGroup[]                @default([Other])
+
+    name                  String                        @default("")
+    surname               String                        @default("")
+    patronymic            String                        @default("")
+
+    clarification         String                        @default("")
+
+    gender                Gender                        @default(Ambiguous)
+    maritalStatus         MaritalStatus                 @default(Undisclosed) @map("marital_status")
+
+    birthday              DateTime?                     @db.Date
+
+    email                 String?                       @unique @email
+    phone                 String?                       @unique
+
+    socialNetworks        ContactSocialNetwork[]
+
+    notes                 String?
+
+    projects              ProjectContact[]
+    architecturalProjects ArchitecturalProjectContact[]
+    comments              Comment[]
+    attachments           Attachment[]
+    tasks                 TaskRelation[]
+    counterparties        CounterpartyContact[]
+    auditTrails           AuditTrail[]
+
+    user                  User?                         @relation("UserContact")
+
+    @@map("contacts")
+}
+
+model SocialNetwork extends Base, Archivable {
+    title    String                 @unique
+    prefix   String                 @url @unique
+
+    contacts ContactSocialNetwork[]
+}
+
+model ContactSocialNetwork {
+    platform   SocialNetwork @relation(fields: [platformId], references: [id])
+    platformId Int           @map("platform_id")
+
+    username   String
+
+    contact    Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId  Int           @map("contact_id")
+
+    @@id([contactId, platformId, username])
+    @@map("contact_social_networks")
+}
+
+// ================= Модуль: Контрагенты =================
+
+enum CounterpartyType {
+    Individual              @map("individual")
+    IndividualEntrepreneur  @map("individual_entrepreneur")
+    LimitedLiabilityCompany @map("limited_liability_company")
+
+    @@map("counterparty_type")
+}
+
+enum CounterpartyGroup {
+    Client        @map("client")
+    Supplier      @map("supplier")
+    Subcontractor @map("subcontractor")
+    Employee      @map("employee")
+    Other         @map("other")
+
+    @@map("counterparty_group")
+}
+
+model Counterparty extends Base, Ownable, Archivable {
+    type                        CounterpartyType
+    groups                      CounterpartyGroup[]        @default([Other])
+
+    inn                         String?                    @unique
+
+    title                       String                     @unique @trim
+
+    notes                       String?
+
+    email                       String?                    @email
+    phone                       String?
+
+    website                     String?                    @url
+
+    legalAddress                String?                    @map("legal_address")
+    postalAddress               String?                    @map("postal_address")
+    actualAddress               String?                    @map("actual_address")
+
+    contacts                    CounterpartyContact[]
+
+    fullName                    String?                    @map("full_name")
+    shortName                   String?                    @map("short_name")
+
+    ogrn                        String?                    @unique
+
+    kpp                         String?
+    okpo                        String?
+
+    name                        String?
+    surname                     String?
+    patronymic                  String?
+
+    passportSeries              String?                    @map("passport_series")
+    passportNumber              String?                    @map("passport_number")
+    passportIssueDate           DateTime?                  @map("passport_issue_date") @db.Date
+    passportIssuedBy            String?                    @map("passport_issued_by")
+    passportDepartmentCode      String?                    @map("passport_department_code")
+
+    transactions                Transaction[]
+
+    clientProjects              Project[]
+    clientArchitecturalProjects ArchitecturalProject[]
+
+    supplierOrders              SupplyOrder[]
+    supplierResources           ResourceSupplier[]
+    supplierProjectResources    ProjectResource[]
+
+    subcontractorActs           WorkAct[]
+    subcontractorWorks          WorkSubcontractor[]
+    subcontractorProjectWorks   ProjectWorkSubcontractor[]
+
+    @@map("counterparties")
+}
+
+model CounterpartyContact {
+    counterparty   Counterparty @relation(fields: [counterpartyId], references: [id], onDelete: Cascade)
+    counterpartyId Int          @map("counterparty_id")
+
+    comment        String?
+
+    contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId      Int          @map("contact_id")
+
+    @@id([counterpartyId, contactId])
+    @@map("counterparty_contacts")
+}
+
+// ================= Модуль: Сметная номенклатура =================
+
+model Stage extends Base, Archivable {
+    title          String               @unique @trim
+    description    String?
+
+    checklistItems StageChecklistItem[]
+    works          StageWork[]
+
+    projectStages  ProjectStage[]
+
+    @@map("stages")
+}
+
+model StageChecklistItem extends Base, Sortable {
+    stage   Stage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+    stageId Int    @map("stage_id")
+
+    title   String @trim
+
+    @@map("stage_checklist_items")
+}
+
+
+model StageWork {
+    stage   Stage   @relation(fields: [stageId], references: [id], onDelete: Cascade)
+    stageId Int     @map("stage_id")
+
+    volume  Decimal @default(0.0) @db.Decimal(19, 4) @gte(0)
+
+    work    Work    @relation(fields: [workId], references: [id], onDelete: Cascade)
+    workId  Int     @map("work_id")
+
+    @@id([stageId, workId])
+    @@map("stage_works")
+}
+
+model Work extends Base, Archivable {
+    stages         StageWork[]
+
+    title          String              @unique @trim
+    description    String?
+
+    duration       Int                 @default(3) @gte(0)
+
+    unitPrice      Decimal             @default(0.0) @map("unit_price") @db.Decimal(19, 4) @gte(0)
+
+    unitMeasure    UnitMeasure         @relation(fields: [unitMeasureId], references: [id])
+    unitMeasureId  Int                 @map("unit_measure_id")
+
+    subcontractors WorkSubcontractor[]
+    checklistItems WorkChecklistItem[]
+    resources      WorkResource[]
+
+    projectWorks   ProjectWork[]
+
+    @@map("works")
+}
+
+model WorkChecklistItem extends Base, Sortable {
+    work   Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+    workId Int    @map("work_id")
+
+    title  String @trim
+
+    @@map("work_checklist_items")
+}
+
+model WorkSubcontractor {
+    work            Work         @relation(fields: [workId], references: [id], onDelete: Cascade)
+    workId          Int          @map("work_id")
+
+    unitPrice       Decimal?     @map("unit_price") @db.Decimal(19, 4) @gte(0)
+
+    subcontractor   Counterparty @relation(fields: [subcontractorId], references: [id], onDelete: Cascade)
+    subcontractorId Int          @map("subcontractor_id")
+
+    @@id([workId, subcontractorId])
+    @@map("work_subcontractors")
+}
+
+model WorkResource {
+    work         Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+    workId       Int      @map("work_id")
+
+    volume       Decimal  @default(0.0) @db.Decimal(19, 4) @gte(0)
+    volumeFrozen Boolean  @default(false) @map("volume_frozen")
+
+    resource     Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+    resourceId   Int      @map("resource_id")
+
+    @@id([workId, resourceId])
+    @@map("work_resources")
+}
+
+enum ResourceType {
+    Material   @map("material")
+    Overhead   @map("overhead")
+    Mechanisms @map("mechanisms")
+
+    @@map("resource_type")
+}
+
+model Resource extends Base, Archivable {
+    type             ResourceType
+
+    works            WorkResource[]
+
+    title            String             @unique @trim
+    description      String?
+
+    url              String?            @url
+
+    unitPrice        Decimal            @default(0.0) @map("unit_price") @db.Decimal(19, 4) @gte(0)
+
+    unitMeasure      UnitMeasure        @relation(fields: [unitMeasureId], references: [id])
+    unitMeasureId    Int                @map("unit_measure_id")
+
+    isInteger        Boolean            @default(false) @map("is_integer")
+
+    suppliers        ResourceSupplier[]
+
+    projectResources ProjectResource[]
+
+    @@map("resources")
+}
+
+model ResourceSupplier {
+    unitPrice  Decimal?     @map("unit_price") @db.Decimal(19, 4) @gte(0)
+    url        String?      @url
+
+    resource   Resource     @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+    resourceId Int          @map("resource_id")
+
+    supplier   Counterparty @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+    supplierId Int          @map("supplier_id")
+
+    @@id([resourceId, supplierId])
+    @@map("suppliers_on_resources")
+}
+
+model UnitMeasure extends Base, Archivable {
+    title            String            @unique @trim
+    alias            String            @unique @trim
+
+    works            Work[]
+    resources        Resource[]
+    projectWorks     ProjectWork[]
+    projectResources ProjectResource[]
+
+    @@map("unit_measures")
+}
+
+// ================= Модуль: История изменений =================
+
+enum AuditEntityType {
+    Project              @map("project")
+    ArchitecturalProject @map("architectural_project")
+    Task                 @map("task")
+    Contact              @map("contact")
+
+    @@map("audit_entity_type")
+}
+
+model AuditTrail {
+    id                     Int                   @id @default(autoincrement())
+
+    action                 String
+
+    /// [AuditTrailChange]
+    changes                Json[]
+
+    entityType             AuditEntityType
+
+    project                Project?              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+    projectId              Int?                  @map("project_id")
+
+    architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+    architecturalProjectId Int?                  @map("architectural_project_id")
+
+    task                   Task?                 @relation(fields: [taskId], references: [id], onDelete: Cascade)
+    taskId                 Int?                  @map("task_id")
+
+    contact                Contact?              @relation(fields: [contactId], references: [id], onDelete: Cascade)
+    contactId              Int?                  @map("contact_id")
+
+    performer              User                  @relation(fields: [performerId], references: [id], onDelete: Restrict)
+    performerId            Int                   @map("performer_id")
+
+    createdAt              DateTime              @default(now()) @map("created_at")
+
+    @@map("audit_trails")
+}
+
+// ================= Модуль: Настройки =================
+
+enum TemplateSection {
+    ConstructionContract  @map("construction_contract")
+    ArchitecturalContract @map("architectural_contract")
+    AdditionalAgreement   @map("additional_agreement")
+    Custom                @map("custom")
+
+    @@map("template_section")
+}
+
+model ConfigurationDocumentTemplate extends Base, Sortable, Archivable {
+    section     TemplateSection
+
+    title       String          @trim
+
+    file        File?           @relation("ConfigurationDocumentTemplate")
+
+    description String?
+
+    @@map("configuration_document_templates")
+}

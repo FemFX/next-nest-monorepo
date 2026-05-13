@@ -1,0 +1,426 @@
+/// Роль пользователя в системе
+enum Role {
+  /// Владелец
+  Owner                @map("owner")
+  /// Администратор
+  Admin                @map("admin")
+  /// Менеджер | РОП
+  Manager              @map("manager")
+  /// Прораб
+  Foreman              @map("foreman")
+  /// Инженер | ГИП
+  Engineer             @map("engineer")
+  /// Сметчик
+  Estimator            @map("estimator")
+  /// Архитектор | Проектировщик | Конструктор
+  Architect            @map("architect")
+  /// Снабженец | ПТО менеджер
+  Supplier             @map("supplier")
+  /// Бухгалтер
+  Accountant           @map("accountant")
+  /// Директор | Технический Директор
+  Director             @map("director")
+
+  @@map("auth_role")
+}
+
+/// Тип платформы, с которой пользователь авторизовался
+enum PlatformType {
+  /// iOS платформа
+  iOS     @map("ios")
+  /// Android платформа
+  Android @map("android")
+  /// Браузер (Web)
+  Browser @map("browser")
+
+  @@map("platform_type")
+}
+
+/// Провайдер OAuth
+enum OAuthProvider {
+  /// Yandex
+  Yandex @map("yandex")
+
+  @@map("oauth_provider")
+}
+
+/// Тип системной папки
+enum SystemFolderType {
+  /// Папка для архитектурных проектов
+  ArchitecturalProjects @map("architectural_projects")
+  /// Папка для строительных проектов
+  Projects             @map("projects")
+  /// Папка для шаблонов документов
+  DocumentTemplates    @map("document_templates")
+
+  @@map("system_folder_type")
+}
+
+/// Сущности, к которым может прикрепляться вложение
+enum AttachmentableEntity {
+  /// Вложение к задаче
+  Task          @map("task")
+  /// Вложение к комментарию
+  Comment       @map("comment")
+  /// Вложение к контакту
+  Contact       @map("contact")
+  /// Вложение к транзакции
+  Transaction   @map("transaction")
+  /// Вложение к плановому платежу
+  PlanPayment  @map("plan_payment")
+  /// Вложение к отчету по проекту
+  ProjectReport @map("project_report")
+  /// Вложение к заказу ресурсов
+  SupplyOrder @map("supply_order")
+  /// Вложение к заказу ресурсов
+  SupplyRequest @map("supply_request")
+  /// Вложение к акту работ
+  WorkAct       @map("work_act")
+  /// Вложение к сообщению
+  Message       @map("message")
+
+  ProjectIssue @map("project_issue")
+
+  @@map("attachmentable_entity")
+}
+
+/// Сущности, к которым может быть прикреплен комментарий
+enum CommentableEntity {
+  /// Комментарий к задаче
+  Task                 @map("task")
+  /// Комментарий к контакту
+  Contact              @map("contact")
+  /// Комментарий к плановому платежу
+  PlanPayment  @map("plan_payment")
+  /// Комментарий к проекту
+  Project              @map("project")
+  /// Комментарий к архитектурному проекту
+  ArchitecturalProject @map("architectural_project")
+  WorkAct @map("work_act")
+  SupplyOrder @map("supply_order")
+  SupplyRequest @map("supply_request")
+  ProjectIssue @map("project_issue")
+  ProjectReport @map("project_report")
+  Transaction @map("transaction")
+
+  @@map("commentable_entity")
+}
+
+/// Статус архитектурного проекта
+enum ArchitecturalProjectStatus {
+  /// Черновик
+  Draft      @map("draft")
+  /// В работе
+  InProgress @map("in_progress")
+  /// Отменен
+  Cancelled  @map("cancelled")
+  /// Приостановлен
+  OnHold     @map("on_hold")
+  /// Завершен (Done)
+  Done       @map("done")
+  /// Полностью выполнен
+  Completed  @map("completed")
+
+  @@map("architectural_project_status")
+}
+
+/// Статус проекта
+enum ProjectStatus {
+  /// Черновик
+  Draft      @map("draft")
+  /// В работе
+  InProgress @map("in_progress")
+  /// Отменен
+  Cancelled  @map("cancelled")
+  /// Приостановлен
+  OnHold     @map("on_hold")
+  /// Завершен, но не сдан
+  Done       @map("done")
+  /// Полностью выполнен
+  Completed  @map("completed")
+
+  @@map("project_status")
+}
+
+/// Тип этапа оплаты
+enum PlanPaymentType {
+  /// Доход
+  Income  @map("income")
+  /// Расход
+  Outcome @map("outcome")
+
+  @@map("plan_payment_type")
+}
+
+/// Тип финансового счета
+enum FinancialAccountType {
+  /// Индивидуальный (физ лицо)
+  Individual @map("individual")
+  /// Расчетный (юр лицо)
+  Settlement @map("settlement")
+  /// Наличные
+  Cash       @map("cash")
+
+  @@map("financial_account_type")
+}
+
+/// Сущности, к которым может быть привязана задача
+enum TaskableEntity {
+  /// Задача к проекту
+  Project              @map("project")
+  /// Задача к архитектурному проекту
+  ArchitecturalProject @map("architectural_project")
+  /// Задача к контакту
+  Contact              @map("contact")
+  ProjectReport              @map("project_report")
+  ProjectIssue              @map("project_issue")
+
+  @@map("taskable_entity")
+}
+
+/// Статус задачи
+enum TaskStatus {
+  /// Открыта
+  Open       @map("open")
+  /// В работе
+  InProgress @map("in_progress")
+  /// Сделана
+  Done       @map("done")
+  /// Завершена
+  Completed  @map("completed")
+
+  @@map("task_status")
+}
+
+/// Роли участника задачи
+enum TaskMemberRole {
+  /// Создатель
+  Creator    @map("creator")
+  /// Наблюдатель
+  Observer   @map("observer")
+  /// Исполнитель
+  Assignee   @map("assignee")
+  /// Соисполнитель
+  CoAssignee @map("co_assignee")
+
+  @@map("task_member_role")
+}
+
+/// Пол пользователя/контакта
+enum Gender {
+  /// Мужской
+  Male      @map("male")
+  /// Женский
+  Female    @map("female")
+  /// Неопределенный/скрыт
+  Ambiguous @map("ambiguous")
+
+  @@map("gender")
+}
+
+/// Семейное положение
+enum MaritalStatus {
+  /// Не состоит в браке
+  NotMarried  @map("not_married")
+  /// Состоит в браке
+  Married     @map("married")
+  /// Не указано/скрыто
+  Undisclosed @map("undisclosed")
+
+  @@map("marital_status")
+}
+
+/// Тип контакта
+enum ContactType {
+  /// Клиент
+  Client        @map("client")
+  /// Субподрядчик
+  Subcontractor @map("subcontractor")
+  /// Поставщик
+  Supplier      @map("supplier")
+  /// Агент
+  Agent         @map("agent")
+  /// Сотрудник
+  Employee      @map("employee")
+  /// Другое
+  Other         @map("other")
+
+  @@map("contact_type")
+}
+
+/// Соц. сеть контакта
+enum SocialNetwork {
+  /// ВКонтакте
+  VK       @map("vk")
+  /// Телеграм
+  Telegram @map("telegram")
+  /// WhatsApp
+  WhatsApp @map("whatsapp")
+  /// YouTube
+  YouTube  @map("youtube")
+
+  @@map("social_network")
+}
+
+/// Тип ресурса (материал, накладные, механизмы)
+enum ResourceType {
+  /// Материал
+  Material   @map("material")
+  /// Накладные расходы
+  Overhead   @map("overhead")
+  /// Механизмы
+  Mechanisms @map("mechanisms")
+
+  @@map("resource_type")
+}
+
+/// Тип изменения строки тех. задания в рамках доп. соглашения
+enum ProjectAgreementOnSpecificationLineAction {
+  /// Строка добавлена
+  Added   @map("added")
+  /// Строка изменена
+  Changed @map("changed")
+
+  @@map("project_agreement_on_specification_line_action")
+}
+
+/// Тип контрагента
+enum CounterpartyType {
+  /// Физ лицо
+  Individual             @map("individual")
+  /// ИП
+  IndividualEntrepreneur @map("individual_entrepreneur")
+  /// Юр лицо
+  LegalEntity            @map("legal_entity")
+
+  @@map("counterparty_type")
+}
+
+/// Категория контрагента
+enum CounterpartyCategory {
+  /// Клиент
+  Client        @map("client")
+  /// Поставщик
+  Supplier      @map("supplier")
+  /// Субподрядчик
+  Subcontractor @map("subcontractor")
+  /// Сотрудник
+  Employee      @map("employee")
+  /// Прочее
+  Other         @map("other")
+
+  @@map("counterparty_category")
+}
+
+
+/// Тип транзакции
+enum TransactionType {
+  /// Доход
+  Income   @map("income")
+  /// Расход
+  Outcome  @map("outcome")
+  /// Перевод
+  Transfer @map("transfer")
+
+  @@map("transaction_type")
+}
+
+/// Категория транзакции
+enum TransactionCategory {
+  /// Выручка (+)
+  Revenue @map("revenue")
+
+  // Затраты
+  /// Прямые (-)
+  DirectCosts        @map("direct_costs")
+  /// Косвенные (-)
+  IndirectCosts     @map("indirect_costs")
+  /// До чистой прибыли (-)
+  BeforeNetProfit        @map("before_net_profit")
+  /// После чистой прибыли (-)
+  AfterNetProfit         @map("after_net_profit")
+
+  /// Прочие (+/-)
+  Other   @map("other")
+  /// Исключить (+/-)
+  Exclude @map("exclude")
+
+  @@map("transaction_category")
+}
+
+/// Вид деятельности (операционная, инвестиционная, финансовая)
+enum TransactionKind {
+  /// Операционная
+  Operational @map("operational")
+  /// Инвестиционная
+  Investment  @map("investment")
+  /// Финансовая
+  Financial   @map("financial")
+
+  @@map("transaction_kind")
+}
+
+/// Сущности, по которым ведется аудит
+enum AuditableEntity {
+  /// Проект
+  Project              @map("project")
+  /// Задача
+  Task                 @map("task")
+  /// Контакт
+  Contact              @map("contact")
+  /// Архитектурный проект
+  ArchitecturalProject @map("architectural_project")
+
+  ProjectResource @map("project_resource")
+
+  ProjectWork @map("project_work")
+
+  @@map("auditable_entity")
+}
+
+/// Раздел документов
+enum DocumentTemplateScope {
+  /// Договорные документы
+  Contract            @map("contract")
+  /// Дополнительное соглашение
+  AdditionalAgreement @map("additional_agreement")
+  /// Договор на услуги проектирования для арх проекта
+  ArchitecturalDesign @map("architectural_design")
+
+  @@map("document_template_scope")
+}
+
+/// Приоритет
+enum Priority {
+  /// Высокий приоритет
+  High   @map("high")
+  /// Нормальный приоритет
+  Normal @map("normal")
+  /// Низкий приоритет
+  Low    @map("low")
+
+  @@map("priority")
+}
+
+
+enum ProjectIssueType {
+  // Предписание
+  Directive @map("directive")
+  // Дефектовка
+  Defect @map("defect")
+
+  @@map("project_issue_type")
+}
+
+enum SupplyRequestStatus {
+  New
+  Accepted
+  Done
+  Duplicate
+}
+
+enum ServiceType {
+  Iframe @map("iframe")
+
+  @@map("service_type")
+}

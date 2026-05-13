@@ -1,0 +1,193 @@
+@import "@manage-easy/gantt/src/gantt.css";
+
+:root[data-gantt-theme="material"] {
+	--dhx-gantt-base-colors-select: #f5f8ff;
+}
+
+:root[data-gantt-theme="material"]
+	.gantt_grid
+	.gantt_grid_scale
+	.gantt_grid_head_cell,
+:root[data-gantt-theme="material"]
+	.gantt_task
+	.gantt_task_scale
+	.gantt_scale_cell {
+	text-transform: capitalize;
+}
+
+.weekend {
+	background: var(--dhx-gantt-base-colors-background-alt);
+}
+
+.gantt-completed {
+	border-color: #669e60;
+}
+
+.gantt-completed div {
+	background: #81c97a;
+}
+
+.completed_task {
+	border: 1px solid #94ad94;
+}
+
+.completed_task .gantt_task_progress {
+	--dhx-gantt-task-progress-color: #accaac;
+}
+
+.gantt_marker.today {
+	background-color: var(--dhx-gantt-base-colors-primary);
+	border-color: var(--dhx-gantt-base-colors-primary);
+}
+
+.gantt_marker.deadline {
+	background-color: var(--dhx-gantt-base-colors-error);
+	border-color: var(--dhx-gantt-base-colors-error);
+}
+
+.gantt_marker.real-deadline {
+	background-color: black;
+	border-color: black;
+}
+
+.gantt_marker.real-deadline .gantt_marker_content {
+	color: white;
+}
+
+/*.gantt_task_line.stage {*/
+/*	background: rgb(170 170 170 / 25%) !important;*/
+/*	border-radius: 10px 10px 0 0;*/
+/*}*/
+
+/*.gantt_task_line.stage .gantt_task_content {*/
+/*	color: black !important;*/
+/*}*/
+
+.gantt_marker_area {
+	z-index: 3;
+}
+
+/*.gantt_task_line.stage::before {*/
+/*	content: "";*/
+/*	position: absolute;*/
+/*	top: 0;*/
+/*	left: 0;*/
+/*	width: 100%;*/
+/*	height: 14px;*/
+/*	background-color: transparent;*/
+/*	border-radius: 10px 10px 0 0;*/
+/*	border: solid #c4c4c4;*/
+/*	border-width: 3px 3px 0;*/
+/*	z-index: 1;*/
+/*}*/
+
+.gantt_task_drag {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	grid-template-rows: repeat(2, 1fr);
+	gap: 2px;
+	width: 50px;
+	height: 50px;
+}
+
+.gantt_task_drag div {
+	width: 100%;
+	height: 100%;
+	background: #000;
+}
+.gantt_grid_editor_placeholder {
+	display: hidden !important;
+	font-weight: normal !important;
+	opacity: 50 !important;
+	margin-left: -4px;
+}
+
+.gantt_grid_editor_placeholder input {
+	width: 100%;
+	padding: 5px;
+	font-size: 14px;
+	font-weight: normal;
+	text-align: center;
+	background: transparent;
+	border: 1px solid #ccc;
+	border-radius: 4px;
+	outline: none;
+	cursor: pointer;
+	scale: 1;
+}
+
+.gantt_grid_editor_placeholder input[type="date"] {
+	color: transparent;
+	text-align: center;
+	background: none;
+	border: 1px solid #ccc;
+	padding-right: 25px;
+}
+
+.gantt_grid_editor_placeholder
+	input[type="date"]::-webkit-calendar-picker-indicator {
+	cursor: pointer;
+}
+
+.project-left,
+.project-right {
+	border-style: solid;
+	width: 0px;
+	height: 0px;
+	border-left: 0px solid transparent;
+	border-right: 15px solid transparent;
+	border-top: 10px solid black;
+	border-bottom: 0px;
+}
+
+.project-right {
+	border-left: 15px solid transparent;
+	border-right: 0px solid transparent;
+}
+
+.classic_project {
+	height: 12px !important;
+	margin-top: 6px;
+}
+
+.classic_project .gantt_side_content {
+	position: absolute;
+	display: inline-block;
+	margin-top: 10px;
+	top: 0;
+}
+
+.classic_project .gantt_side_content.gantt_left {
+	float: left;
+	margin-left: -1px;
+	margin-right: -34px;
+}
+
+.classic_project .gantt_side_content.gantt_right {
+	float: right;
+	margin-right: -1px;
+	margin-left: -34px;
+}
+
+.classic_project.gantt_project {
+	border: 1px solid black;
+	background-color: black;
+	color: transparent;
+}
+
+.classic_project .gantt_task_content {
+	color: #2c2c2c;
+}
+
+.gantt_task_line.gantt_project .gantt_task_progress {
+	background-color: rgba(33, 33, 33, 0.17);
+}
+
+.resize-handle {
+	@apply size-[4px];
+}
+
+.gantt_grid_editor_placeholder input {
+	background: white !important;
+	color: black !important;
+}

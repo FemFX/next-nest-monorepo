@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"extends": "./base.json",
+	"compilerOptions": {
+		"module": "CommonJS",
+		"lib": ["ES2020"],
+		"strictNullChecks": true,
+		"strictBindCallApply": true,
+		"noImplicitAny": true,
+		"noUncheckedIndexedAccess": false,
+		"noFallthroughCasesInSwitch": true,
+		"forceConsistentCasingInFileNames": true,
+		"allowSyntheticDefaultImports": true,
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true,
+		"sourceMap": true,
+		"incremental": true,
+		"skipLibCheck": true,
+		"moduleResolution": "Node",
+		"removeComments": true
+	},
+	"exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
+}

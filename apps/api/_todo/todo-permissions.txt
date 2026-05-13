@@ -1,0 +1,481 @@
+User:
+isBanned     Boolean @default(false) @map("is_banned") @deny('update',
+  // Нельзя обновлять, если авторизованный пользователь не Админ и не Владелец
+  auth().role != 'Admin' && auth().role != 'Owner' ||
+  // Нельзя обновлять, если авторизованный пользователь равен текущему пользователю
+  auth().id == this.id ||
+  // Нельзя обновлять, если авторизованный пользователь ниже по роли текущего пользователя
+  auth().role == 'Admin' && (this.role == 'Owner' || this.role == 'Admin')
+)
+isRestricted Boolean @default(false) @map("is_restricted" ) @deny('update',
+  // Нельзя обновлять, если авторизованный пользователь не Админ и не Владелец
+  auth().role != 'Admin' && auth().role != 'Owner' ||
+  // Нельзя обновлять, если авторизованный пользователь равен текущему пользователю
+  auth().id == this.id ||
+  // Нельзя обновлять, если авторизованный пользователь ниже по роли текущего пользователя
+  auth().role == 'Admin' && (this.role == 'Owner' || this.role == 'Admin')
+)
+lastSignInAt      DateTime? @map("last_sign_in_at") @deny('update', true) // readonly поле
+passwordChangedAt DateTime? @map("password_changed_at") @deny('update', true) // readonly поле
+
+contactId Int?     @unique @map("contact_id") @deny('update',
+  // Нельзя обновлять, если авторизованный пользователь не Админ и не Владелец
+  auth().role != 'Admin' && auth().role != 'Owner' ||
+  // Нельзя обновлять, если авторизованный пользователь ниже по роли текущего пользователя
+  auth().role == 'Admin' && (this.role == 'Owner' || this.role == 'Admin')
+)
+
+// Все могут читать список пользователей
+@@allow('read', true)
+// Владелец может создать любого пользователя
+@@allow('create', auth().role == 'Owner')
+// Админ может создать пользователя с ролью меньше, чем Админ
+@@allow('create', auth().role == 'Admin' && (this.role != 'Admin' && this.role != 'Owner'))
+// Пользователь может обновить свой аккаунт
+@@allow('update', auth().id == this.id)
+// Владелец может обновить любой аккаунт
+@@allow('update', auth().role == 'Owner')
+// Админ может обновить пользователя с ролью меньше, чем Админ
+@@allow('update', auth().role == 'Admin' && (this.role != 'Admin' && this.role != 'Owner'))
+// Пользователь может удалить свой аккаунт
+@@allow('delete', auth().id == this.id)
+// Владелец может удалить любой аккаунт
+@@allow('delete', auth().role == 'Owner')
+// Админ может удалить пользователя с ролью меньше, чем Админ
+@@allow('delete', auth().role == 'Admin' && (this.role != 'Admin' && this.role != 'Owner'))
+
+
+======
+
+/// Модель задачи
+model Task extends Base, Sortable, Ownable {
+  /// Статус задачи
+  status   TaskStatus @default(Open)
+  /// Приоритет задачи
+  priority Priority @default(Normal) @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+
+  /// Обложка задачи (файл в S3)
+  cover   StorageObject? @relation(fields: [coverId], references: [id])
+  coverId String?        @map("cover_id") @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+
+  /// Название задачи
+  title       String @trim @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+  /// Описание задачи
+  description String? @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+
+  /// Дедлайн
+  dueDate DateTime? @map("due_date") @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+
+  /// Родительская задача (при наличии)
+  parent   Task?  @relation("SubTasks", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId Int? @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+   /// Причина отклонения
+  rejectReason String? @map("reject_reason") @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+  /// Подзадачи
+  subTasks Task[] @relation("SubTasks")
+
+  /// Участники задачи
+  members       TaskMember[]
+  /// Чек-листы
+  checklists    TaskChecklist[]
+  /// Комментарии
+  comments      Comment[]
+  /// Вложения
+  attachments   Attachment[]
+  /// Привязка к другим сущностям
+  entities      TaskOnEntity[]
+  /// История аудита
+  auditTrails   AuditTrail[]
+  /// Метки
+  labels        LabelOnTask[]
+
+  /// События по статусам (логи)
+  lifeCycleStatusEvents TaskLifeCycleStatusEvent[]
+
+  /// Уведомления по задаче
+  notifications Notification[]
+
+  /// Флаг архивирования
+  isArchived Boolean @default(false) @map("is_archived") @@deny('update',
+    // Нельзя обновлять если ты не создатель задачи
+    ownerId != auth().id &&
+    // И ты не админ или владелец или директор
+    auth().role == 'Owner' &&
+    auth().role == 'Admin' &&
+    auth().role == 'Director' &&
+    // И ты не являешься постановщиком задачи
+    members?[userId == auth().id && role == 'Creator']
+  )
+
+  @@map("tasks")
+
+  @@allow('all',
+    auth().role == 'Owner' ||
+    auth().role == 'Admin' ||
+    auth().id == ownerId ||
+    members?[userId == auth().id]
+  )
+  @@deny('update',
+    // Нельзя обновлять если ты наблюдатель
+    members?[userId == auth().id && role == 'Observer']
+  )
+  @@deny('update',
+    // Нельзя обновлять статус в выполнено если ты исполнитель или соисполнитель
+    members?[userId == auth().id && (role == 'Assignee' || role == 'CoAssignee')] && future().status == 'Completed'
+  )
+}
+
+
+/// Файл на диске
+model File extends Base, Sortable, Ownable {
+  /// Название файла
+  title       String @trim
+  /// Описание файла
+  description String?
+
+  /// Связь с папкой, в которой лежит файл
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  folderId Int?    @map("folder_id")
+
+  /// Id объекта в S3 (связка с физическим файлом)
+  object   StorageObject @relation(fields: [objectId], references: [id])
+  objectId String        @map("object_id")
+
+  /// Предыдущие версии
+  versions FileVersion[]
+
+  /// Шаблон договора (если этот файл — шаблон договора подряда проекта)
+  contractTemplate   Project? @relation("ProjectContractTemplate", fields: [contractTemplateId], references: [id], onDelete: Cascade)
+  contractTemplateId Int?     @unique @map("project_contract_template_id")
+
+  /// Скан договора (если этот файл — скан договора подряда проекта)
+  contractScan   Project? @relation("ProjectContractScan", fields: [contractScanId], references: [id], onDelete: Cascade)
+  contractScanId Int?     @unique @map("project_contract_scan_id")
+
+  /// Шаблон доп. соглашения (если этот файл — шаблон доп. соглашения к договору подряда проекта)
+  agreementTemplate   ProjectAgreement? @relation("ProjectAgreementTemplates", fields: [agreementTemplateId], references: [id], onDelete: Cascade)
+  agreementTemplateId Int?              @unique @map("agreement_template_id")
+
+  /// Скан доп. соглашения (если этот файл — скан доп. соглашения к договору подряда проекта)
+  agreementScan   ProjectAgreement? @relation("ProjectAgreementScans", fields: [agreementScanId], references: [id], onDelete: Cascade)
+  agreementScanId Int?              @unique @map("agreement_scan_id")
+
+  /// Связь с проектной документацией проекта (если файл - файл проектной документации строительного проекта)
+  projectArchitecturalDocumentation   ProjectArchitecturalDocumentationFile?
+
+  /// Шаблон документа (если этот файл — шаблон)
+  configurationDocumentTemplate ConfigurationDocumentTemplate?
+
+  /// Медиа-файл проекта (если этот файл — медиафайл проекта)
+  projectMediaFile ProjectMediaFile?
+
+  /// Флаг архивированного файла
+  isArchived Boolean @default(false) @map("is_archived")
+
+  @@map("files")
+
+  @@allow('all', true)
+  @@deny('read',
+    // Нельзя читать если не можем читать папку
+    folder != null && !check(folder, 'read') ||
+    // Нельзя читать если папка принадлежит системной сущности и мы не можем ее читать
+    contractTemplateId != null && !check(contractTemplate, 'read') ||
+    contractScanId != null && !check(contractScan, 'read') ||
+    agreementTemplateId != null && !check(agreementTemplate, 'read') ||
+    agreementScanId != null && !check(agreementScan, 'read') ||
+    projectArchitecturalDocumentation != null && !check(projectArchitecturalDocumentation, 'read') ||
+    configurationDocumentTemplate != null && !check(configurationDocumentTemplate, 'read') ||
+    projectMediaFile != null && !check(projectMediaFile, 'read')
+  )
+}
+
+/// Папка на диске
+model Folder extends Base, Sortable, Ownable {
+  /// Название папки
+  title       String @trim
+  /// Описание папки
+  description String?
+
+  /// Родительская папка
+  parent   Folder?  @relation("NestedFolders", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId Int?     @map("parent_id")
+  /// Дочерние папки
+  folders  Folder[] @relation("NestedFolders")
+  /// Файлы в этой папке
+  files    File[]
+
+  /// Тип системной папки (уникален, может быть только 1 папка указанного типа в системе)
+  systemType SystemFolderType? @unique @map("system_type")
+
+  /// Связь с проектом (если это папка проекта)
+  project                 Project?
+  /// Связь с проектом для медиа-файлов (если это папка медиа-файлов проекта)
+  projectMediaFiles       Project?              @relation("MediaFilesFolder")
+  /// Связь с проектом для документов (если это папка документов проекта)
+  projectDocuments        Project?              @relation("DocumentsFolder")
+  /// Доп. системная папка для проектной документации (если это папка проектной документации строительного проекта)
+  projectArchitecturalDocuments Project?              @relation("ArchitecturalDocumentsFolder")
+  /// Архитектурный проект (если это папка архитектурного проекта)
+  architecturalProject    ArchitecturalProject?
+
+  /// Типы файлов, разрешенные к загрузке
+  allowedFileTypes String[] @default(["*"]) @map("allowed_file_types")
+  /// Разрешение на создание вложенных папок
+  canCreateFolders Boolean  @default(true) @map("can_create_folders")
+  /// Разрешение на создание файлов
+  canCreateFiles   Boolean  @default(true) @map("can_create_files")
+
+  /// Флаг архивированной папки
+  isArchived Boolean @default(false) @map("is_archived")
+
+  @@map("folders")
+
+  @@allow('all', true)
+  @@allow('read',
+    // Нельзя читать если папка принадлежит системной сущности и мы не можем ее читать
+    project != null && !check(project, 'read')                                             ||
+    projectMediaFiles != null && !check(projectMediaFiles, 'read')                         ||
+    projectDocuments != null && !check(projectDocuments, 'read')                           ||
+    projectArchitecturalDocuments != null && !check(projectArchitecturalDocuments, 'read') ||
+    architecturalProject != null && !check(architecturalProject, 'read')
+  )
+}
+
+
+/// Модель комментария
+model Comment extends Base, Ownable {
+  /// Флаг закрепленного комментария
+  isPinned Boolean @default(false) @map("is_pinned")
+
+  /// Текст комментария
+  text String?
+
+  /// Родительский комментарий
+  parent   Comment?  @relation("NestedComments", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId Int?
+  /// Дочерние комментарии
+  comments Comment[] @relation("NestedComments")
+
+  /// Вложения к комментарию
+  attachments Attachment[]
+
+  /// Сущность, к которой прикреплен комментарий
+  entity CommentableEntity
+
+  /// Связь с задачей
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+
+  /// Связь с проектом
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// Связь с архитектурным проектом
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  /// Связь с плановым платежем
+  planPayment   PlanPayment? @relation(fields: [planPaymentId], references: [id], onDelete: Cascade)
+  planPaymentId Int?          @map("plan_payment_id")
+
+  @@map("comments")
+
+  @@allow('all', true)
+  @@allow('read',
+    taskId != null && check(task, 'read') ||
+    projectId != null && check(project, 'read') ||
+    architecturalProjectId != null && check(architecturalProject, 'read') ||
+    contactId != null && check(contact, 'read')||
+    planPaymentId != null && check(planPayment, 'read')
+  )
+  @@allow('all', auth().id == ownerId)
+}
+
+
+/// Вложение (произвольный файл, связанный с сущностью)
+model Attachment extends Base, Sortable, Ownable {
+  /// Название вложения
+  title String @trim
+
+  /// Объект в S3 (физический файл)
+  object   StorageObject @relation(fields: [objectId], references: [id])
+  objectId String        @map("object_id")
+
+  /// Тип сущности, к которой прикреплено вложение
+  entity AttachmentableEntity
+
+  /// Связь с задачей
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+
+  /// Связь с комментарием
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId Int?     @map("comment_id")
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  /// Связь с транзакцией
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transactionId Int?         @map("transaction_id")
+
+  /// Связь с этапом оплаты
+  planPayment   PlanPayment? @relation(fields: [planPaymentId], references: [id], onDelete: Cascade)
+  planPaymentId Int?          @map("plan_payment_id")
+
+  /// Связь с отчетом по проекту
+  projectReport   ProjectReport? @relation(fields: [projectReportId], references: [id], onDelete: Cascade)
+  projectReportId Int?           @map("project_report_id")
+
+  /// Связь с заказом ресурсов
+  resourceOrder   ResourceOrder? @relation(fields: [resourceOrderId], references: [id], onDelete: Cascade)
+  resourceOrderId Int?           @map("resource_order_id")
+
+  /// Связь с проблемой по проекту
+  projectIssue   ProjectIssue? @relation(fields: [projectIssueId], references: [id], onDelete: Cascade)
+  projectIssueId Int?           @map("project_issues_id")
+  workAct        WorkAct?             @relation(fields: [workActId], references: [id])
+  workActId       Int?                 @map("work_act_id")
+
+  @@map("attachments")
+
+  @@allow('read',
+    taskId != null && check(task, 'read') ||
+    commentId != null && check(comment, 'read') ||
+    contactId != null && check(contact, 'read') ||
+    transactionId != null && check(transaction, 'read') ||
+    planPaymentId != null && check(planPayment, 'read') ||
+    projectReportId != null && check(projectReport, 'read') ||
+    resourceOrderId != null && check(resourceOrder, 'read') ||
+    projectIssueId != null && check(projectIssue, 'read')
+  )
+  @@allow('all',
+    taskId != null && check(task, 'update') ||
+    commentId != null && check(comment, 'update') ||
+    contactId != null && check(contact, 'update') ||
+    transactionId != null && check(transaction, 'update') ||
+    planPaymentId != null && check(planPayment, 'update') ||
+    projectReportId != null && check(projectReport, 'update') ||
+    resourceOrderId != null && check(resourceOrder, 'update') ||
+    projectIssueId != null && check(projectIssue, 'update') ||
+    auth().id == ownerId
+  )
+}
+
+
+
+/// История аудита (кто, что сделал, когда)
+model AuditTrail {
+  /// Уникальный идентификатор
+  id Int @id @default(autoincrement())
+
+  /// Действие (строка)
+  action String
+
+  /// [AuditTrailChange]
+  changes Json[] // Массив изменений (JSON)
+
+  /// Сущность
+  entity AuditableEntity
+
+  /// Связь с проектом
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int?     @map("project_id")
+
+  /// Связь с задачей
+  task   Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId Int?  @map("task_id")
+
+  /// Связь с контактом
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int?     @map("contact_id")
+
+  /// Связь с арх. проектом
+  architecturalProject   ArchitecturalProject? @relation(fields: [architecturalProjectId], references: [id], onDelete: Cascade)
+  architecturalProjectId Int?                  @map("architectural_project_id")
+
+  /// Пользователь, совершивший действие
+  performer   User @relation(fields: [performerId], references: [id], onDelete: Restrict)
+  performerId Int  @map("performer_id")
+
+  /// Дата события
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("audit_trails")
+
+  @@allow('all',
+    check(project, 'read') ||
+    check(task, 'read')    ||
+    check(contact, 'read') ||
+    check(architecturalProject, 'read')
+  )
+  @@allow('create', true)
+}

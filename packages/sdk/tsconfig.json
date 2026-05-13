@@ -1,0 +1,22 @@
+{
+	"compilerOptions": {
+		"moduleResolution": "bundler",
+		"declaration": false,
+		"esModuleInterop": true,
+		"incremental": false,
+		"isolatedModules": true,
+		"lib": ["es2022", "DOM", "DOM.Iterable"],
+		"module": "ES2022",
+		"moduleDetection": "force",
+		"noUncheckedIndexedAccess": true,
+		"resolveJsonModule": true,
+		"skipLibCheck": true,
+		"strict": true,
+		"target": "ES2022",
+		"jsx": "react-jsx",
+		"jsxImportSource": "@kubb/react",
+		"baseUrl": "."
+	},
+	"include": ["src"],
+	"exclude": ["node_modules"]
+}

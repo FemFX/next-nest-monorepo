@@ -1,0 +1,22 @@
+{
+	"name": "@manage-easy/user-agent",
+	"private": true,
+	"version": "1.0.0",
+	"main": "./dist/index.js",
+	"module": "./dist/index.mjs",
+	"types": "./dist/index.d.ts",
+	"files": ["dist/**"],
+	"scripts": {
+		"build": "tsup",
+		"clean": "rm -rf .turbo && rm -rf node_modules && rm -rf dist",
+		"dev": "tsup --watch",
+		"check-types": "tsc --noEmit",
+		"check-updates": "npm-check-updates"
+	},
+	"dependencies": {
+		"ua-parser-js": "2.0.3"
+	},
+	"devDependencies": {
+		"tsup": "^8.4.0"
+	}
+}
